@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.DS_Store
+bench/
+out/
+*.mp4

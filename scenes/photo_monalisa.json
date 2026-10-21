@@ -1,0 +1,29 @@
+{
+  "canvas": {"width": 720, "height": 1080, "paper": [100, 86, 62], "seed": 7, "scale": 2},
+  "render": {
+    "fps": 24, "tail": 4.0, "light": [-2.4, -1.4], "elev": 0.6,
+    "camera": [[1.0, 0.5, 0.5], [1.06, 0.5, 0.36]]
+  },
+  "passages": [
+    {
+      "name": "paint", "start": 1.0,
+      "items": [{
+        "type": "photo", "image": "../refs/ref_monalisa.jpg", "pickup": 0.15, "spacing": 0.4, "lights": false,
+        "layers": [
+          {"radius": 24,  "threshold": 0,    "max_steps": 5,  "brush": "Filbert", "size": 1.15, "body": 0.06, "seconds": 8.0},
+          {"radius": 12,  "threshold": 0.06, "max_steps": 8,  "brush": "Filbert", "size": 1.0, "body": 0.08, "seconds": 9.0},
+          {"radius": 6,   "threshold": 0.07, "max_steps": 12, "brush": "Filbert", "body": 0.1,  "seconds": 10.0},
+          {"radius": 3,   "threshold": 0.08, "max_steps": 16, "brush": "Round",   "body": 0.12, "seconds": 11.0},
+          {"radius": 1.6, "threshold": 0.14, "max_steps": 18, "brush": "Round",   "body": 0.12, "seconds": 8.0}
+        ]
+      }]
+    },
+    {
+      "name": "signature", "after": "paint-r1.6", "gap": 0.4,
+      "items": [{
+        "type": "handwriting", "text": "pigment", "x": 600, "y": 1005, "height": 18,
+        "brush": "Rigger", "size": 0.9, "medium": {"type": "Gouache", "color": [200, 170, 110]}, "speed": 160
+      }]
+    }
+  ]
+}

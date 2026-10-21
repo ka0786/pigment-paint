@@ -1,0 +1,7 @@
+numpy
+scipy
+pillow
+contourpy
+opencv-python-headless
+Hershey-Fonts
+numba

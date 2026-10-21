@@ -1,0 +1,573 @@
+"""
+pigment.painter — the hand and the process.
+
+  Stroke     a path performed with one brush and one medium: pressure in/out, ink load
+             running dry, dry-brush skipping on paper tooth, hand wobble, slowing on curves.
+  Painter    collects strokes into PASSAGES (sketch, block-in, form, detail, highlight, glaze).
+             Each passage has its own number of hands; strokes keep the order you give them
+             (big to small, dark to light) and hands must travel between strokes.
+  render     performs the painting in time, with the wet layer drying, a moving light that
+             rakes the impasto and gold, glow, and a slow camera.
+"""
+import math, os, subprocess, threading, queue
+import cv2
+from contextlib import contextmanager
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+from . import fast
+
+f32 = np.float32
+RIBBONS = True          # v3.1: strokes are continuous ribbons (set False for the old dab chain)
+RIBBON_GAIN = 4.0       # additive media (light, glow, ink) match the old dab chain's strength
+
+
+def smoothstep(a, b, x):
+    x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
+
+
+def ease(x):
+    x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
+
+
+def _slices(H, W, x, y, R):
+    xi, yi = int(round(x)), int(round(y))
+    x0, y0 = xi - R, yi - R
+    cx0, cy0, cx1, cy1 = max(0, x0), max(0, y0), min(W, xi + R + 1), min(H, yi + R + 1)
+    if cx0 >= cx1 or cy0 >= cy1: return None
+    return slice(cy0, cy1), slice(cx0, cx1), slice(cy0 - y0, cy1 - y0), slice(cx0 - x0, cx1 - x0)
+
+
+class Stroke:
+    def __init__(self, path, brush, medium, rng, size=None, radii=None, taper=(0.1, 0.3), end_p=0.2,
+                 load=1.0, dry=0.3, drybrush=0.0, wobble=0.5, spacing=0.28):
+        pts = np.asarray(path, float)
+        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        cum = np.r_[0, np.cumsum(seg)]; L = max(cum[-1], 1e-3)
+        size = size or brush.size
+        rr = np.interp(np.linspace(0, 1, len(pts)), np.linspace(0, 1, len(radii)), radii) if radii is not None \
+            else np.full(len(pts), float(size))
+        a, b = taper
+        # dabs spaced by the LOCAL radius: thin tapered tips get dense dabs, the fat belly sparse ones
+        sf = np.linspace(0, L, max(2, min(20000, int(L / 0.25) + 1)))
+        uf = sf / L
+        pf = np.maximum(smoothstep(0, max(a, 1e-3), uf) * (1 - (1 - end_p) * smoothstep(1 - max(b, 1e-3), 1, uf)), 0.12)
+        rf = np.interp(sf, cum, rr) * pf
+        dens = 1.0 / np.maximum(0.5, spacing * np.maximum(0.6, rf))
+        cd = np.r_[0, np.cumsum((dens[1:] + dens[:-1]) * 0.5 * np.diff(sf))]
+        n = max(2, min(4000, int(math.ceil(cd[-1])) + 1))
+        s = np.interp(np.linspace(0, cd[-1], n), cd, sf)
+        c = np.c_[np.interp(s, cum, pts[:, 0]), np.interp(s, cum, pts[:, 1])]
+        r = np.interp(s, cum, rr)
+        tan = np.gradient(c, axis=0); tan /= (np.linalg.norm(tan, axis=1, keepdims=True) + 1e-9)
+        nor = np.c_[-tan[:, 1], tan[:, 0]]
+        knots = rng.random(int(n / 30) + 3)
+        wob = (np.interp(np.arange(n) / 30, np.arange(len(knots)), knots) - 0.5) * 2 * wobble
+        self.c = c + nor * wob[:, None]
+        u = s / L
+        press = smoothstep(0, max(a, 1e-3), u) * (1 - (1 - end_p) * smoothstep(1 - max(b, 1e-3), 1, u))
+        self.r = r * np.maximum(press, 0.12)
+        self.ang = np.arctan2(tan[:, 1], tan[:, 0])
+        self.load = np.clip(load * (1 - dry * u), 0.02, 1)
+        self.brush, self.medium, self.drybrush = brush, medium, drybrush
+        self.n, self.L = n, L
+        self.flow = np.clip(np.gradient(s) / (0.25 * np.maximum(self.r, 0.5)), 0.02, 1.0)
+        d = np.diff(self.ang)
+        curv = np.abs(np.angle(np.exp(1j * d))) if n > 2 else np.zeros(max(0, n - 2))
+        cost = 1 + 5 * np.r_[0, curv][: n - 1]
+        cc = np.r_[0, np.cumsum(cost)]; self.cost = cc / cc[-1]
+        self.t0, self.dur, self.last = 0.0, 1.0, -1
+        self.start, self.end = self.c[0], self.c[-1]
+
+    def idx(self, t):
+        p = ease((t - self.t0) / self.dur)
+        return self.n - 1 if p >= 1 else int(np.searchsorted(self.cost, p, side="right")) - 1
+
+    def use_ribbon(self):
+        """continuous ribbon for real strokes; dabs for dots, pads and textured brushes (fan, sponge, knife)"""
+        if not getattr(self.brush, "ribbon", True) or not RIBBONS: return False
+        return self.L > 2.0 * float(self.r.max())
+
+    def _ribbon_prep(self, cv):
+        r = np.maximum(0.6, self.r); R = float(r.max()) + 3
+        y0 = max(0, int(self.c[:, 1].min() - R)); y1 = min(cv.H, int(self.c[:, 1].max() + R) + 2)
+        x0 = max(0, int(self.c[:, 0].min() - R)); x1 = min(cv.W, int(self.c[:, 0].max() + R) + 2)
+        self._M = np.zeros((max(1, y1 - y0), max(1, x1 - x0)), f32); self._Mo = (y0, x0)
+        self._HB = np.zeros((3,) + self._M.shape, f32)
+        self._rc = (np.ascontiguousarray(self.c[:, 0]), np.ascontiguousarray(self.c[:, 1]), r.astype(np.float64), self.load.astype(np.float64))
+        rm = float(np.median(r))
+        nb = int(min(1024, max(64, 2 * rm * 1.1 / 0.35)))
+        self._br = np.ascontiguousarray(self.brush.br(np.linspace(-rm, rm, nb) * 1.1), dtype=np.float64)
+
+    def _bank(self):
+        """the stroke's dab stamps, packed once for the compiled kernel"""
+        r = np.maximum(0.6, self.r)
+        rk = np.round(r * 4) / 4
+        ak = np.round((self.ang % math.pi) / math.pi * 24).astype(np.int64) % 24
+        code = np.round(rk * 4).astype(np.int64) * 32 + ak
+        uq, du = np.unique(code, return_inverse=True)
+        st = [self.brush.stamp((c // 32) / 4, (c % 32) / 24 * math.pi) for c in uq]
+        Rm = max(s[2] for s in st); S = 2 * Rm + 1
+        bm = np.zeros((len(st), S, S), f32); bh = np.zeros((len(st), S, S), f32)
+        for i, (m, hm, R) in enumerate(st):
+            bm[i, :2 * R + 1, :2 * R + 1] = m; bh[i, :2 * R + 1, :2 * R + 1] = hm
+        self._kb = (np.ascontiguousarray(self.c[:, 0]), np.ascontiguousarray(self.c[:, 1]), du.astype(np.int64), bm, bh,
+                    np.array([s[2] for s in st], np.int64), self.load.astype(np.float64), self.flow.astype(np.float64))
+
+    def paint(self, cv, t):
+        if t < self.t0 or self.last >= self.n - 1: return False
+        j = self.idx(t)
+        lay = getattr(self, "layer", None)
+        tg = cv if lay is None else cv.layer(lay)       # the sheet this stroke paints on
+        med, wet = self.medium, self.medium.wet
+        if j <= self.last:
+            return True
+        kp = None if wet else med.kern()
+        if kp is not None and fast.HAVE_NUMBA and self.use_ribbon():
+            if getattr(self, "_M", None) is None: self._ribbon_prep(cv)
+            kind, op, body, pick, gloss, glow, strength = kp
+            i0, i1 = max(0, self.last), j            # segments: point i -> i+1
+            if i1 > i0:
+                box = fast.lay_ribbon(kind, i0, i1, self._rc[0], self._rc[1], self._rc[2], self._rc[3], self._br,
+                                      float(self.brush.streak), float(self.brush.soft), self._M, self._HB, self._Mo[0], self._Mo[1],
+                                      tg.C, tg.A, tg.Hh, tg.G, tg.E, tg.D, cv.tooth, med.color, med.K,
+                                      op, body, pick, gloss, glow, strength, float(self.drybrush),
+                                      bool(getattr(med, "km", True)), float(RIBBON_GAIN))
+                if box[0] >= 0: tg.mark(*box)
+        elif kp is not None and fast.HAVE_NUMBA:
+            if getattr(self, "_kb", None) is None: self._bank()
+            cx, cy, du, bm, bh, bR, load, flow = self._kb
+            kind, op, body, pick, gloss, glow, strength = kp
+            box = fast.lay_dabs(kind, self.last + 1, j + 1, cx, cy, du, bm, bh, bR, load, flow,
+                                tg.C, tg.A, tg.Hh, tg.G, tg.E, tg.D, cv.tooth, med.color, med.K,
+                                op, body, pick, gloss, glow, strength, float(self.drybrush))
+            if box[0] >= 0: tg.mark(*box)
+        else:
+            H, W = (cv.water.shape if wet else (cv.H, cv.W))
+            sc = 0.5 if wet else 1.0
+            for k in range(self.last + 1, j + 1):
+                m, hm, R = self.brush.stamp(self.r[k] * sc, self.ang[k])
+                sl = _slices(H, W, self.c[k, 0] * sc, self.c[k, 1] * sc, R)
+                if sl is None: continue
+                sy, sx, my, mx = sl
+                mm = m[my, mx]
+                ld = self.load[k]
+                if self.drybrush > 0 and not wet:
+                    gate = np.clip((cv.tooth[sy, sx] - (1 - ld) * self.drybrush) / 0.15, 0, 1)
+                    mm = mm * gate
+                med.apply(tg, sy, sx, mm, hm[my, mx], ld, self.flow[k])
+                if not wet: tg.mark(sy.start, sy.stop, sx.start, sx.stop)
+        cv.dyed()
+        self.last = j
+        if self.last >= self.n - 1: self._kb = None; self._M = None; self._HB = None     # free the packed stamps / coverage
+        return True
+
+
+def schedule(items, hands, start, travel=900.0, pause=0.05):
+    """greedy: each stroke goes to the hand that can start it soonest (free time + travel to it).
+    Vectorised over hands, so thousands of hands and strokes stay cheap."""
+    ft = np.full(hands, float(start)); px = np.zeros(hands); py = np.zeros(hands); has = np.zeros(hands, bool)
+    end = start
+    for st, ready in items:
+        if getattr(st, "fixed", None) is not None:
+            end = max(end, st.t0 + st.dur); continue
+        r = start if ready is None else max(start, ready)
+        sx, sy = float(st.start[0]), float(st.start[1])
+        tr = np.where(has, np.hypot(px - sx, py - sy) / travel, 0.0)
+        t0 = np.maximum(r, ft + tr + pause)
+        hi = int(np.argmin(t0))
+        st.t0 = float(t0[hi]); ft[hi] = st.t0 + st.dur
+        px[hi], py[hi] = float(st.end[0]), float(st.end[1]); has[hi] = True
+        end = max(end, st.t0 + st.dur)
+    return end
+
+
+class Painter:
+    def __init__(self, canvas, seed=0):
+        self.cv = canvas; self.rng = np.random.default_rng(seed)
+        self.strokes, self.ends, self.starts = [], {}, {}
+        self._cur = None; self.twinkles = []; self.log = []; self.texts = []; self.motes = []
+        self.groups = {}; self.fades = []; self.op_keys = {}; self._layer = None; self.motion = {}
+
+    def layer(self, name, opacity=1.0):
+        """add a sheet on top of the stack. Paint into it with passage(..., layer=name) or stroke(layer=name);
+        animate it with opacity(); erase inside it with fade(layer=name). Layers below are never touched."""
+        self.cv.add_layer(name, opacity)
+        self.op_keys.setdefault(name, [(0.0, 0.0, float(opacity))])
+        return name
+
+    def opacity(self, name, t0, dur, to):
+        """non-destructive: the whole layer dissolves (or returns) to `to` over [t0, t0+dur]"""
+        self.op_keys.setdefault(name, [(0.0, 0.0, self.cv.layer(name).op)]).append((float(t0), max(1e-3, float(dur)), float(to)))
+
+    def _apply_opacity(self, t):
+        for name, keys in self.op_keys.items():
+            v = keys[0][2]
+            for t0, d, to in sorted(keys[1:]):
+                if t < t0: break
+                v = v + (to - v) * ease((t - t0) / d)
+            self.cv.set_opacity(name, v)
+
+    def stroke(self, path, brush, medium, dur=None, speed=240.0, ready=None, at=None, layer=None, **kw):
+        sc = self.cv.s
+        if sc != 1:                       # logical -> sheet pixels
+            path = np.asarray(path, float) * sc
+            if kw.get("radii") is not None: kw["radii"] = np.asarray(kw["radii"], float) * sc
+            kw["size"] = (kw.get("size") or brush.size) * sc
+            kw["wobble"] = kw.get("wobble", 0.5) * sc
+        st = Stroke(path, brush, medium, self.rng, **kw)
+        st.layer = layer if layer is not None else self._layer
+        st.dur = dur if dur is not None else max(0.06, st.L / sc / speed)
+        st.fixed = at                     # explicit start time: bypasses the hands (e.g. causal growth)
+        if at is not None: st.t0 = at
+        self._cur.append((st, ready))
+        return st
+
+    @contextmanager
+    def passage(self, name, start=None, after=None, gap=0.0, hands=1, travel=900.0, pause=0.05, layer=None):
+        self._cur = []; prev_layer = self._layer
+        if layer is not None:
+            if layer not in self.cv.names(): self.layer(layer)
+            self._layer = layer
+        try:
+            yield self
+        finally:
+            self._layer = prev_layer
+        items, self._cur = self._cur, None
+        t0 = start if start is not None else self.ends[after] + gap
+        self.starts[name] = t0
+        self.ends[name] = schedule(items, hands, t0, travel * self.cv.s, pause) if items else t0
+        self.strokes += [s for s, _ in items]
+        self.groups[name] = [s for s, _ in items]
+        self.log.append((name, round(t0, 2), round(self.ends[name], 2), len(items)))
+
+    def twinkle(self, x, y, color, radius, t0, period=3.0, amp=0.5, strength=1.0):
+        self.twinkles.append((x, y, np.array(color, f32) / 255, radius, t0, period, amp, strength,      # logical coords
+                              self.rng.uniform(0, 6.28)))
+
+
+    # ------------------------------------------------------------ subtraction
+    def fade(self, t0, dur, keep=0.0, passage=None, rect=None, mask=None, pad=3, soft=4.0, what=("paint", "light"), layer="*"):
+        """Take paint away over time (erasure, neti-neti, a scene dissolving) inside one render.
+        Target: a passage's strokes (by name, may be a list), a rect (x0, y0, x1, y1), a float mask (H, W),
+        or the whole canvas. keep is what remains at the end (0 = gone, 0.3 = a ghost).
+        layer: "*" erases through every sheet under the target; a layer name erases only on that sheet.
+        what: "paint" (opaque + transparent media + impasto) and/or "light" (emitted glow)."""
+        sc = self.cv.s
+        if rect is not None: rect = [v * sc for v in rect]
+        if mask is not None and np.asarray(mask).shape != (self.cv.H, self.cv.W):
+            mask = cv2.resize(np.asarray(mask, f32), (self.cv.W, self.cv.H), interpolation=cv2.INTER_LINEAR)
+        self.fades.append(dict(t0=t0, dur=max(1e-3, dur), keep=keep, passage=passage, rect=rect, mask=mask,
+                               pad=pad * sc, soft=soft * sc, what=set(what), done=0.0, m=None, layer=layer))
+
+    def _fade_mask(self, F):
+        H, W = self.cv.H, self.cv.W
+        if F["mask"] is not None:
+            m = np.asarray(F["mask"], f32)
+        elif F["passage"] is not None:
+            m = np.zeros((H, W), np.uint8)
+            names = F["passage"] if isinstance(F["passage"], (list, tuple)) else [F["passage"]]
+            for nm in names:
+                for st in self.groups.get(nm, []):
+                    th = max(1, int(round(2 * float(st.r.max()) * 1.3 + F["pad"])))
+                    cv2.polylines(m, [np.round(st.c[::2]).astype(np.int32)], False, 255, thickness=th, lineType=cv2.LINE_AA)
+            m = m.astype(f32) / 255
+            if F["soft"] > 0: m = np.clip(cv2.GaussianBlur(m, (0, 0), F["soft"]) * 1.6, 0, 1)
+        elif F["rect"] is not None:
+            m = np.zeros((H, W), f32); x0, y0, x1, y1 = [int(v) for v in F["rect"]]; m[y0:y1, x0:x1] = 1
+            if F["soft"] > 0: m = cv2.GaussianBlur(m, (0, 0), F["soft"])
+        else:
+            m = np.ones((H, W), f32)
+        ys, xs = np.nonzero(m > 1e-3)
+        if len(ys) == 0: return None, None
+        box = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1)
+        return np.ascontiguousarray(m[box[0]:box[1], box[2]:box[3]]), box
+
+    def _apply_fades(self, t):
+        cv = self.cv
+        for F in self.fades:
+            if t < F["t0"] or F["done"] >= 1: continue
+            if F["m"] is None:
+                F["m"], F["box"] = self._fade_mask(F)
+                if F["m"] is None: F["done"] = 1; continue
+            p = ease((t - F["t0"]) / F["dur"])
+            g0 = 1 - (1 - F["keep"]) * F["done"]; g1 = 1 - (1 - F["keep"]) * p
+            ratio = 0.0 if g1 <= 1e-6 else g1 / max(g0, 1e-6)
+            F["done"] = p
+            if abs(ratio - 1) < 1e-6: continue
+            y0, y1, x0, x1 = F["box"]; sl = (slice(y0, y1), slice(x0, x1))
+            r = (1 - F["m"] * (1 - ratio)).astype(f32); r3 = r[..., None]
+            sheets = cv.layers if F["layer"] == "*" else [cv.layer(F["layer"])]
+            for L in sheets:
+                if "paint" in F["what"]:
+                    L.A[sl] *= r; L.D[sl] *= r3; L.Hh[sl] *= r; L.G[sl] *= r; L.metal[sl] *= r
+                if "light" in F["what"]:
+                    L.E[sl] *= r3
+            for L in sheets:
+                if L.moving: L.mark(y0, y1, x0, x1)
+            cv.mark(y0, y1, x0, x1); cv.touched()
+
+    # ------------------------------------------------------------ moving sheets
+    def move(self, name, t0, dur, dx=None, dy=None, scale=None, rot=None, pivot=None):
+        """move a whole sheet (v3.2): over [t0, t0+dur] it eases to offset (dx, dy) in logical px, scale and
+        rotation (radians) about pivot (logical; default the middle of what it holds). Keys chain. Paint the
+        sheet as usual (it may keep painting while it moves); layers below are never touched."""
+        L = self.cv.layer(name)
+        if not L.moving:
+            L.moving = True; self.cv.mark_all()
+            self.motion[name] = dict(keys=[], sway=None, pivot=None)
+        m = self.motion[name]
+        if pivot is not None: m["pivot"] = (float(pivot[0]), float(pivot[1]))
+        if dur is not None:
+            m["keys"].append((float(t0), max(1e-3, float(dur)), dx, dy, scale, rot))
+
+    def sway(self, name, amp=(0.0, 4.0), period=5.0, rot=0.0, phase=0.0, t0=0.0):
+        """gentle living drift on a sheet: sinusoidal offset (logical px) and rotation, starting at t0"""
+        self.move(name, 0, None)
+        self.motion[name]["sway"] = (amp, float(period), float(rot), float(phase), float(t0))
+
+    def _xform(self, name, t):
+        m = self.motion[name]
+        v = [0.0, 0.0, 1.0, 0.0]
+        for t0, d, *tg in sorted(m["keys"], key=lambda k: k[0]):
+            if t < t0: break
+            k = ease(min(1.0, (t - t0) / d))
+            for j in range(4):
+                if tg[j] is not None: v[j] = v[j] + (tg[j] - v[j]) * k
+        if m["sway"] is not None:
+            (ax, ay), per, rr, ph, ts = m["sway"]
+            if t > ts:
+                k = min(1.0, (t - ts) / 1.5); w = 2 * math.pi * (t - ts) / per + ph
+                v[0] += ax * math.sin(w * 0.73 + 1.1) * k; v[1] += ay * math.sin(w) * k; v[3] += rr * math.sin(w * 0.61 + 0.4) * k
+        return v
+
+    def _sprites(self, t, S, Et, cap):
+        """composite the moving sheets over the static frame: returns (S', E') (new arrays, cache untouched)"""
+        cv = self.cv; sc = cv.s
+        lx, ly, lz, key = cv._lgt
+        S2, E2 = None, None
+        for L in cv.layers:
+            if not L.moving or L.op <= 1e-4: continue
+            sp = L.sprite(lx, ly, lz, key)
+            if sp is None: continue
+            y0, y1, x0, x1 = sp["box"]
+            m = self.motion[L.name]
+            if m["pivot"] is None:
+                m["pivot"] = ((x0 + x1) / 2 / sc, (y0 + y1) / 2 / sc)
+            dx, dy, z, r = self._xform(L.name, t)
+            px, py = m["pivot"][0] * sc, m["pivot"][1] * sc
+            c, s_ = math.cos(r) * z, math.sin(r) * z
+            # local (crop) -> screen: pivot + d + R*S*(crop + origin - pivot)
+            ox, oy = x0 - px, y0 - py
+            M = np.array([[c, -s_, px + dx * sc + c * ox - s_ * oy], [s_, c, py + dy * sc + s_ * ox + c * oy]], np.float64)
+            h, w = y1 - y0, x1 - x0
+            corners = np.array([[0, 0, 1], [w, 0, 1], [0, h, 1], [w, h, 1]], float) @ M.T
+            X0 = max(0, int(math.floor(corners[:, 0].min())) - 2); X1 = min(cv.W, int(math.ceil(corners[:, 0].max())) + 2)
+            Y0 = max(0, int(math.floor(corners[:, 1].min())) - 2); Y1 = min(cv.H, int(math.ceil(corners[:, 1].max())) + 2)
+            if X0 >= X1 or Y0 >= Y1: continue
+            M2 = M.copy(); M2[0, 2] -= X0; M2[1, 2] -= Y0
+            dsz = (X1 - X0, Y1 - Y0)
+            wp = lambda a: cv2.warpAffine(a, M2, dsz, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            a = wp(np.ascontiguousarray(sp["a"]))[..., None] * f32(L.op)
+            rgb = wp(sp["rgb"]); e = wp(sp["e"]) * f32(L.op)
+            if S2 is None: S2, E2 = S.copy(), Et.copy()
+            vg = self._vig[Y0:Y1, X0:X1]
+            sl = (slice(Y0, Y1), slice(X0, X1))
+            S2[sl] = S2[sl] * (1 - a) + (rgb * f32(L.op) + np.minimum(e, cap) * f32(0.8)) * vg
+            E2[sl] = E2[sl] * (1 - a) + e
+        return (S, Et) if S2 is None else (S2, E2)
+
+    # ------------------------------------------------------------ typography + living air
+    def text(self, text, x, y, t0, t1, size=30, font="EBGaramond-Italic.ttf", color=(240, 236, 225), anchor="mm",
+             per_word=0.0, fade=0.7, fade_out=0.7, glow=0.0, tracking=0, shade=0.0):
+        """Set type that lives on top of the painting (titles, verses, subtitles). per_word > 0 reveals
+        word by word, that many seconds apart. glow adds a soft luminous halo (udbhava gold titles).
+        shade (0..1) dims the painting just around the letters, so type stays readable over busy art."""
+        from PIL import ImageFont, ImageDraw
+        sc = self.cv.s; x, y, size, tracking = x * sc, y * sc, int(round(size * sc)), tracking * sc
+        fp = font if os.path.isabs(font) else os.path.join(os.path.dirname(__file__), "fonts", font)
+        F = ImageFont.truetype(fp, size)
+        words = text.split(" ") if per_word > 0 else [text]
+        sp = F.getlength(" ") + tracking
+        widths = [F.getlength(w) + tracking * max(0, len(w) - 1) for w in words]
+        total = sum(widths) + sp * (len(words) - 1)
+        asc, desc = F.getmetrics(); pad = int(size * 0.6)
+        Wt, Ht = int(total) + 2 * pad, asc + desc + 2 * pad
+        im = Image.new("L", (Wt, Ht), 0); d = ImageDraw.Draw(im)
+        cuts, cx = [], pad
+        for w, wd in zip(words, widths):
+            if tracking:
+                xx = cx
+                for ch in w: d.text((xx, pad), ch, font=F, fill=255); xx += F.getlength(ch) + tracking
+            else:
+                d.text((cx, pad), w, font=F, fill=255)
+            cuts.append((int(cx - 2), int(cx + wd + sp / 2))); cx += wd + sp
+        a = np.asarray(im, f32) / 255
+        g = cv2.GaussianBlur(a, (0, 0), size * 0.22) * glow if glow > 0 else None
+        sh = None
+        if shade > 0:
+            d = cv2.dilate(a, np.ones((max(3, size // 4),) * 2, np.uint8))
+            sh = cv2.GaussianBlur(d, (0, 0), size * 0.35); sh = np.clip(sh / max(1e-3, sh.max()) * 1.6, 0, 1) * shade
+        ox = {"l": 0, "m": -Wt / 2, "r": -Wt}[anchor[0]] + x; oy = {"t": pad, "m": -Ht / 2, "b": -Ht + pad}[anchor[1]] + y
+        self.texts.append(dict(a=a, g=g, x=int(round(ox)), y=int(round(oy)), t0=t0, t1=t1, cuts=cuts, per_word=per_word,
+                               fade=fade, fade_out=fade_out, col=np.array(color, f32) / 255, sh=sh))
+
+    def air(self, n, color, t0=0.0, t1=1e9, region=None, vel=(0, -6), spread=8.0, size=1.0, strength=0.6, seed=None):
+        """drifting motes / embers / dust: always alive, never painted down"""
+        g = np.random.default_rng(seed if seed is not None else int(self.rng.integers(1e9)))
+        x0, y0, x1, y1 = region or (0, 0, self.cv.lw, self.cv.lh)      # logical coords
+        P = np.c_[g.uniform(x0, x1, n), g.uniform(y0, y1, n)]
+        V = np.array(vel, f32) + g.normal(0, spread, (n, 2))
+        self.motes.append(dict(P=P, V=V, ph=g.uniform(0, 6.28, n), fr=g.uniform(0.2, 0.7, n), s=g.uniform(0.4, 1.0, n) * size,
+                               col=np.array(color, f32) / 255, t0=t0, t1=t1, box=(x0, y0, x1, y1), k=strength))
+
+    def _air(self, e4, t):
+        h4, w4 = e4.shape[:2]
+        for m in self.motes:
+            if not (m["t0"] <= t <= m["t1"]): continue
+            env = min(1, (t - m["t0"]) / 2.0, (m["t1"] - t) / 2.0)
+            x0, y0, x1, y1 = m["box"]
+            P = m["P"] + m["V"] * t + 6 * np.c_[np.sin(t * m["fr"] + m["ph"]), np.cos(t * m["fr"] * 0.7 + m["ph"])]
+            P[:, 0] = x0 + (P[:, 0] - x0) % (x1 - x0); P[:, 1] = y0 + (P[:, 1] - y0) % (y1 - y0)
+            fl = 0.55 + 0.45 * np.sin(t * 2.1 * m["fr"] + m["ph"] * 3)
+            xi = np.clip((P[:, 0] / 4).astype(int), 0, w4 - 1); yi = np.clip((P[:, 1] / 4).astype(int), 0, h4 - 1)
+            np.add.at(e4, (yi, xi), (m["s"] * fl * m["k"] * env)[:, None] * m["col"])
+
+    def _type(self, im, t):
+        H, W = im.shape[:2]; out = None
+        for T in self.texts:
+            if not (T["t0"] <= t <= T["t1"] + T["fade_out"]): continue
+            a = T["a"]; h, w = a.shape
+            if T["per_word"] > 0:
+                cols = np.zeros(w, f32)
+                for i, (c0, c1) in enumerate(T["cuts"]):
+                    cols[max(0, c0):max(0, c1)] = np.clip((t - T["t0"] - i * T["per_word"]) / T["fade"], 0, 1)
+                cols[T["cuts"][-1][1]:] = cols[max(0, T["cuts"][-1][1] - 1)]
+                k = cols[None, :]
+            else:
+                k = np.clip((t - T["t0"]) / T["fade"], 0, 1)
+            if t > T["t1"]: k = k * max(0, 1 - (t - T["t1"]) / T["fade_out"])
+            x, y = T["x"], T["y"]; X0, Y0, X1, Y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+            if X0 >= X1 or Y0 >= Y1: continue
+            if out is None: out = im.astype(f32) / 255
+            sl = (slice(Y0, Y1), slice(X0, X1)); asl = (slice(Y0 - y, Y1 - y), slice(X0 - x, X1 - x))
+            kk = k if np.isscalar(k) else k[:, asl[1]]
+            A = (a[asl] * kk)[..., None]
+            R = out[sl]
+            if T.get("sh") is not None: R *= (1 - T["sh"][asl] * kk)[..., None]
+            if T["g"] is not None: R += (T["g"][asl] * kk)[..., None] * T["col"]
+            R[:] = R * (1 - A) + T["col"] * A
+        return im if out is None else (np.clip(out, 0, 1) * 255).astype(np.uint8)
+
+    # ------------------------------------------------------------ performance
+    def _light(self, t, spec):
+        a0, a1 = spec.get("light", (-2.2, -1.2))
+        return a0 + (a1 - a0) * min(1, t / spec["duration"])
+
+    def frame(self, t, spec):
+        cv = self.cv; W, H = cv.W, cv.H; sc = cv.s
+        lw, lh = cv.lw, cv.lh
+        lit, reg = cv.composite(self._light(t, spec), spec.get("elev", 0.5))
+        cap = f32(spec.get("glow_cap", 9.0))
+        if not hasattr(self, "_vig"):
+            Y, X = np.mgrid[0:H, 0:W].astype(f32)
+            self._vig = (1 - 0.35 * (((X - W / 2) / W) ** 2 + ((Y - H / 2) / H) ** 2) * 2)[..., None].astype(f32)
+            self._vig4 = np.ascontiguousarray(cv2.resize(self._vig[..., 0], (lw // 4, lh // 4), interpolation=cv2.INTER_AREA)[..., None])
+            g = np.random.default_rng(5)
+            gs = spec.get("grain", 1.2)                 # static film grain: costs no bitrate, never crawls
+            self._grain = np.ascontiguousarray(np.clip(g.normal(0, gs, (H, W)), -6, 6).astype(f32))
+            self._S = None
+        # static layer: lit paint + emitted light cores, vignetted. Updated only where paint changed.
+        if self._S is None or getattr(self, "_Scap", None) != cap:
+            self._S = (lit + np.minimum(cv.Et, cap) * f32(0.8)) * self._vig; self._Scap = cap
+        elif reg is not None:
+            y0, y1, x0, x1 = reg
+            self._S[y0:y1, x0:x1] = (lit[y0:y1, x0:x1] + np.minimum(cv.Et[y0:y1, x0:x1], cap) * f32(0.8)) * self._vig[y0:y1, x0:x1]
+        S, Et = (self._S, cv.Et) if not self.motion else self._sprites(t, self._S, cv.Et, cap)
+        # HDR bloom: a mip pyramid of the emitted light, each level softly blurred, summed back up
+        lv = np.minimum(cv2.resize(Et, (W // 2, H // 2), interpolation=cv2.INTER_AREA), cap)
+        levels = []
+        for _ in range(6):
+            levels.append(lv)
+            if min(lv.shape[:2]) < 8: break
+            lv = cv2.resize(lv, (lv.shape[1] // 2, lv.shape[0] // 2), interpolation=cv2.INTER_AREA)
+        wts = spec.get("bloom", (0.55, 0.6, 0.55, 0.45, 0.35, 0.25))
+        acc = None
+        for k in range(len(levels) - 1, -1, -1):
+            b = cv2.GaussianBlur(levels[k], (0, 0), 1.0) * f32(wts[k] if k < len(wts) else 0.2)
+            acc = b if acc is None else b + cv2.resize(acc, (b.shape[1], b.shape[0]), interpolation=cv2.INTER_LINEAR)
+        # twinkles + drifting motes: point lights, bloomed on the logical quarter grid as before
+        e4 = np.zeros((lh // 4, lw // 4, 3), f32)
+        for x, y, col, r, t0, per, amp, s, ph in self.twinkles:
+            if t < t0: continue
+            k = s * min(1, (t - t0) / 0.8) * (1 - amp + amp * (0.5 + 0.5 * math.sin((t - t0) * 6.28 / per + ph)))
+            xi, yi = int(x / 4), int(y / 4)
+            if 0 <= xi < e4.shape[1] and 0 <= yi < e4.shape[0]:
+                e4[yi, xi] += col * k * (r * r / 6)
+        if self.motes: self._air(e4, t)
+        pts = (cv2.GaussianBlur(e4, (0, 0), 1.2) * f32(1.2) + cv2.GaussianBlur(e4, (0, 0), 6) * f32(1.6)) * self._vig4
+        acc = acc + cv2.resize(pts, (acc.shape[1], acc.shape[0]), interpolation=cv2.INTER_LINEAR)
+        out = cv2.add(S, cv2.resize(acc, (W, H), interpolation=cv2.INTER_LINEAR) * self._vig)
+        im = np.empty((H, W, 3), np.uint8)
+        fast.tonemap(out, self._grain, im, f32(spec.get("white", 1.2)))
+        cam = spec.get("camera")
+        if cam:
+            k = ease(t / spec["duration"]); a, b = cam
+            z = a[0] + (b[0] - a[0]) * k
+            cx = (a[1] + (b[1] - a[1]) * k) * W; cy = (a[2] + (b[2] - a[2]) * k) * H
+            w, h = W / z, H / z
+            x0 = min(max(0, cx - w / 2), W - w); y0 = min(max(0, cy - h / 2), H - h)
+            if abs(z - 1) > 1e-4 or abs(x0) > 0.01 or abs(y0) > 0.01:
+                M = np.array([[z, 0, -x0 * z], [0, z, -y0 * z]], np.float32)   # sub-pixel crop + zoom
+                im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        if self.texts: im = self._type(im, t)
+        return im
+
+    def frame_image(self, t, spec):
+        return Image.fromarray(self.frame(t, spec))
+
+    def render(self, out, spec, previews=None):
+        fps, dur = spec.get("fps", 24), spec["duration"]
+        order = sorted(self.strokes, key=lambda s: s.t0)
+        nxt, active = 0, []
+        ff = None
+        if previews is None:
+            enc = {"delivery": ["-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-tune", "film"],
+                   "master": ["-preset", "slow", "-crf", "14", "-pix_fmt", "yuv444p10le"],
+                   "draft": ["-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]}[spec.get("encode", "delivery")]
+            import tempfile, shutil
+            tmp_out = os.path.join(tempfile.gettempdir(), "pigment_%d_%s" % (os.getpid(), os.path.basename(out)))   # faststart needs a seekable local disk
+            vf = []
+            if spec.get("out_size"): vf = ["-vf", "scale=%d:%d:flags=lanczos" % tuple(spec["out_size"])]
+            ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                                   "-s", f"{self.cv.W}x{self.cv.H}", "-r", str(fps), "-i", "-"] + vf + ["-c:v", "libx264"] + enc +
+                                  ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                                   "-movflags", "+faststart", tmp_out], stdin=subprocess.PIPE)
+        prev = sorted(previews or [])
+        if ff:
+            q = queue.Queue(maxsize=8)
+            def writer():
+                while True:
+                    buf = q.get()
+                    if buf is None: break
+                    ff.stdin.write(buf)
+            wt = threading.Thread(target=writer, daemon=True); wt.start()
+        n = int(dur * fps)
+        for i in range(n):
+            t = i / fps
+            while nxt < len(order) and order[nxt].t0 <= t:
+                active.append(order[nxt]); nxt += 1
+            for st in active: st.paint(self.cv, t)
+            active = [s for s in active if s.last < s.n - 1]
+            self.cv.step_wet(1 / fps)
+            if self.fades: self._apply_fades(t)
+            if len(self.op_keys): self._apply_opacity(t)
+            if ff:
+                q.put(self.frame(t, spec).tobytes())          # encoding overlaps with painting
+                if i % 240 == 0: print(f"frame {i}/{n}", flush=True)
+            elif prev and t + 1e-6 >= prev[0]:
+                self.frame_image(t, spec).save(f"{out}_{prev.pop(0):05.1f}.png")
+                if not prev: break
+        if ff:
+            q.put(None); wt.join(); ff.stdin.close(); ff.wait()
+            shutil.move(tmp_out, out)
