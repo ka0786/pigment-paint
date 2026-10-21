@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,9 @@ name = "pigment-paint"
 version = "0.3.2"
 description = "A painting engine for code and AI agents: paintings and painted stories performed stroke by stroke, rendered to video."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "pigment/fonts/OFL.txt"]
+authors = [{ name = "Keshav Ahlawat" }]
 requires-python = ">=3.10"
 dependencies = [
     "numpy",

@@ -4,7 +4,7 @@ A painting engine for code and AI agents. A script or a JSON scene says what to 
 performs it stroke by stroke on a simulated canvas (watercolour, ink, gouache, oil with impasto, gold leaf,
 light) and renders the performance to video.
 
-> Private preview. The licence, full documentation and demos come next.
+> Private preview. Full documentation and demos come next.
 
 ## Quick start
 
@@ -23,6 +23,11 @@ Needs `ffmpeg` on the PATH for video output.
 | `run_scene.py`, `scenes/` | JSON scenes, the format an agent writes |
 | `scores/` | Python scores: *Nachiketa*, *Tara and the Little Light*, and engine tests |
 | `refs/` | reference images the scenes paint from |
+
+## Licence
+
+MIT, see `LICENSE`. The bundled fonts keep their own licence, the SIL Open Font License 1.1
+(`pigment/fonts/OFL.txt`).
 
 ## Credits
 
