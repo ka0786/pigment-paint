@@ -3,7 +3,8 @@ pigment.score_json — run a painting from a JSON scene file.
 
 {
   "canvas":  {"width": 1280, "height": 720, "paper": [236,228,210] | "auto", "seed": 1, "scale": 1 | 2},
-  "render":  {"fps": 24, "tail": 3.0, "light": [-2.4,-1.2], "elev": 0.55, "camera": [[1,0.5,0.5],[1.04,0.5,0.5]]},
+  "render":  {"fps": 24, "tail": 3.0, "light": [-2.4,-1.2], "elev": 0.55, "camera": [[1,0.5,0.5],[1.04,0.5,0.5]],
+              "encode": "delivery" | "master" | "draft", "out_size": [w,h], "glow_cap": 9.0, "white": 1.2, "grain": 1.2},
   "passages": [ {"name": "...", "start": 1.0 | "after": "...", "gap": 0.0, "hands": 1, "travel": 900, "pause": 0.05,
                  "items": [ <item>, ... ]} ]
 }
@@ -43,9 +44,11 @@ def _brush(name, size):
     return getattr(tools, name)(size)
 
 
-def run(path, out=None, previews=None):
+def run(path, out=None, previews=None, scene=None):
+    """path: the scene file; relative image paths resolve from its folder. scene: the scene as a dict instead
+    of reading path (agents send scenes inline; path then only names the folder images resolve from)."""
     base = os.path.dirname(os.path.abspath(path))
-    S = json.load(open(path))
+    S = scene if scene is not None else json.load(open(path))
     c = S.get("canvas", {}); W, H = c.get("width", 1280), c.get("height", 720)
     paper = c.get("paper", (236, 228, 210))
     if paper == "auto":           # toned ground (imprimatura): the reference's average colour, a touch darker
@@ -81,6 +84,7 @@ def run(path, out=None, previews=None):
     spec = {"duration": max(max(p.ends.values()), fade_end) + r.get("tail", 3.0), "fps": r.get("fps", 24),
             "light": tuple(r.get("light", (-2.4, -1.2))), "elev": r.get("elev", 0.55)}
     if r.get("camera"): spec["camera"] = tuple(tuple(v) for v in r["camera"])
+    spec.update({k: r[k] for k in ("encode", "out_size", "glow_cap", "white", "grain", "bloom") if k in r})
     if out: p.render(out, spec, previews=previews)
     return p, spec
 

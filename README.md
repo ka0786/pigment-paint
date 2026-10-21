@@ -43,7 +43,8 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-The first run compiles the numba kernels, so it takes a few extra seconds.
+The first run compiles the numba kernels, so it takes a few extra seconds. For the MCP server, install with
+`pip install -e ".[mcp]"` (see [For agents](#for-agents-cli-and-mcp-server)).
 
 ## Quick start
 
@@ -169,6 +170,50 @@ p.render("hello.mp4", dict(duration=9.0, fps=24, light=(-2.4, -1.5), elev=0.55))
 `spec` takes `duration`, `fps`, `light`, `elev`, `camera`, `glow_cap`, `white`, `grain`, `bloom`, `encode`
 (`"delivery"`, `"master"` or `"draft"`) and `out_size`.
 
+## For agents: CLI and MCP server
+
+An agent's loop is: read the scene format, write a scene, check it, look at stills, adjust, render.
+
+### Command line
+
+```bash
+pigment-paint reference                                 # the JSON scene format
+pigment-paint check scenes/hello.json                   # plan only: timeline and duration, or the error (JSON)
+pigment-paint preview scenes/hello.json out/hello --at 4,11
+pigment-paint render scenes/hello.json hello.mp4 --encode draft
+cat scene.json | pigment-paint check -                  # - reads the scene from stdin
+```
+
+`check` exits with status 1 and `{"ok": false, "error": ...}` when the scene is wrong. `render` prints
+`{"path", "duration", "seconds"}`. Progress goes to stderr, so stdout is always clean JSON. Relative image paths
+resolve from the scene file's folder (the current folder for stdin); `--base` overrides that.
+
+### MCP server
+
+Install the extra, then register the server with your client:
+
+```bash
+.venv/bin/pip install -e ".[mcp]"
+claude mcp add pigment-paint -- /path/to/pigment-paint/.venv/bin/pigment-paint mcp      # Claude Code
+```
+
+For Claude Desktop or any other MCP client, add to its config:
+
+```json
+{"mcpServers": {"pigment-paint": {"command": "/path/to/pigment-paint/.venv/bin/pigment-paint", "args": ["mcp"]}}}
+```
+
+| Tool | What it does |
+|---|---|
+| `scene_reference()` | the JSON scene format |
+| `check_scene(scene, base_dir)` | plans without painting; returns `ok`, `duration`, `strokes` and the passage `timeline`, or the `error` to fix |
+| `preview_scene(scene, times, base_dir)` | paints up to each time and returns the stills as images, so the agent can see its work |
+| `render_scene(scene, out_path, base_dir, scale, encode)` | renders the film to an mp4; returns `path`, `duration` and render `seconds` |
+
+Scenes are passed inline as JSON objects. `base_dir` is the folder that relative image paths (photo items)
+resolve from. Previews take seconds; a full render takes from seconds to minutes, so set your client's tool
+timeout accordingly for long or 2x scenes.
+
 ## Examples
 
 | File | What it is |
@@ -178,7 +223,7 @@ p.render("hello.mp4", dict(duration=9.0, fps=24, light=(-2.4, -1.5), elev=0.55))
 | `scenes/photo_tree.json` | an oil painting of a tree from a photo, with a signature |
 | `scores/tara_firefly.py` | *Tara and the Little Light*, a 53-second bedtime story |
 | `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad), a 68-second painted film |
-| `scores/*_test.py` | ribbons, figures, poses, birds, walk cycles, trees, painter checks |
+| `scores/*_test.py` | ribbons, figures, poses, birds, walk cycles, trees, painter checks, and `agent_test.py` for the CLI and MCP server |
 
 ## Performance
 
@@ -188,8 +233,8 @@ p.render("hello.mp4", dict(duration=9.0, fps=24, light=(-2.4, -1.5), elev=0.55))
 
 ## Roadmap
 
-- A command-line tool and an MCP server, so agents can paint without writing files by hand.
 - More storytelling building blocks and a gallery of scenes.
+- Progress reporting from long renders to MCP clients.
 
 ## Licence
 
