@@ -1,0 +1,22 @@
+{
+ "canvas": {"width": 640, "height": 360, "paper": [236, 228, 210], "seed": 1},
+ "render": {"fps": 24, "tail": 1.5},
+ "passages": [
+  {"name": "wash", "start": 0.3, "hands": 4, "items": [
+    {"type": "stroke", "path": [[-60, 40], [700, 46]], "brush": "Mop", "size": 30, "medium": {"type": "Watercolor", "color": [110, 150, 205]}, "speed": 1100, "taper": [0.02, 0.02], "end_p": 1},
+    {"type": "stroke", "path": [[-60, 90], [700, 96]], "brush": "Mop", "size": 30, "medium": {"type": "Watercolor", "color": [135, 172, 215]}, "speed": 1100, "taper": [0.02, 0.02], "end_p": 1},
+    {"type": "stroke", "path": [[-60, 140], [700, 146]], "brush": "Mop", "size": 30, "medium": {"type": "Watercolor", "color": [165, 195, 225]}, "speed": 1100, "taper": [0.02, 0.02], "end_p": 1},
+    {"type": "stroke", "path": [[-60, 190], [700, 196]], "brush": "Mop", "size": 30, "medium": {"type": "Watercolor", "color": [195, 212, 228]}, "speed": 1100, "taper": [0.02, 0.02], "end_p": 1}
+  ]},
+  {"name": "hill", "after": "wash", "gap": 0.2, "hands": 4, "items": [
+    {"type": "stroke", "path": [[-60, 300], [160, 250], [330, 270], [480, 240], [700, 290]], "smooth": 8, "brush": "Flat", "size": 26, "medium": {"type": "Oil", "color": [86, 128, 80], "body": 0.25}, "speed": 500, "taper": [0.05, 0.05]},
+    {"type": "stroke", "path": [[-60, 318], [160, 276], [330, 288], [480, 264], [700, 308]], "smooth": 8, "brush": "Flat", "size": 26, "medium": {"type": "Oil", "color": [70, 110, 68], "body": 0.25}, "speed": 500, "taper": [0.05, 0.05]},
+    {"type": "stroke", "path": [[-60, 336], [160, 302], [330, 306], [480, 288], [700, 326]], "smooth": 8, "brush": "Flat", "size": 26, "medium": {"type": "Oil", "color": [56, 92, 58], "body": 0.25}, "speed": 500, "taper": [0.05, 0.05]},
+    {"type": "stroke", "path": [[-60, 354], [160, 328], [330, 324], [480, 312], [700, 344]], "smooth": 8, "brush": "Flat", "size": 26, "medium": {"type": "Oil", "color": [44, 74, 48], "body": 0.25}, "speed": 500, "taper": [0.05, 0.05]},
+    {"type": "stroke", "path": [[-60, 372], [160, 354], [330, 342], [480, 336], [700, 362]], "smooth": 8, "brush": "Flat", "size": 26, "medium": {"type": "Oil", "color": [36, 62, 40], "body": 0.25}, "speed": 500, "taper": [0.05, 0.05]}
+  ]},
+  {"name": "words", "after": "hill", "gap": 0.2, "items": [
+    {"type": "handwriting", "text": "hello, pigment", "x": 40, "y": 190, "height": 34, "brush": "Rigger", "size": 1.2, "medium": {"type": "Ink", "color": [50, 40, 40]}, "speed": 220}
+  ]}
+ ]
+}
