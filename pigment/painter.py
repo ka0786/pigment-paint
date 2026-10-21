@@ -453,7 +453,8 @@ class Painter:
             ph = (t / F["per"][i] + F["ph"][i] / 6.28) % 1.0
             cyc = (t / (F["per"][i] * 6) + F["ph"][i]) % 1.0
             gliding = cyc < F["gl"]
-            w = 0.25 if gliding else (math.cos(ph * 2 * math.pi) if ph < 0.5 else math.cos(ph * 2 * math.pi))
+            DOWN = 0.4                                                            # share of the beat spent on the downstroke
+            w = math.cos(math.pi * ph / DOWN) if ph < DOWN else -math.cos(math.pi * (ph - DOWN) / (1 - DOWN))   # 1 up -> -1 down -> 1 up
             w = 0.15 + 0.85 * (0.5 + 0.5 * w) if not gliding else 0.42            # 1 = wings up, 0 = down
             S = F["sz"][i]
             env = min(1.0, (t - F["t0"] - F["lag"][i]) / F["fade"], (F["t0"] + F["lag"][i] + F["dur"] - t) / F["fade"])
@@ -512,16 +513,21 @@ class Painter:
         P = np.asarray(path, float)
         facing = 1 if P[-1, 0] >= P[0, 0] else -1
         bw, bh = box; sprites = []
+        import inspect
+        try:                                                    # older makers take (step, arm, facing), no knees
+            inspect.signature(make).bind(0.0, 0.0, facing, (0.0, 0.0)); knees = True
+        except TypeError:
+            knees = False
+        except ValueError:                                      # no signature available (some builtins): assume new style
+            knees = True
         for k in range(poses):
             ph = k / poses * 2 * math.pi
             sub = Canvas(bw, bh, paper=(0, 0, 0), seed=seed, scale=self.cv.s)
             sp = Painter(sub, seed=seed); sp.layer("w")
             # the leg moving forward (swing) folds at the knee; peak flexion just after toe-off
             kn = max(0.0, math.cos(ph - 0.35)) ** 1.5; kf = max(0.0, -math.cos(ph - 0.35)) ** 1.5
-            try:
-                fig = make(math.sin(ph), -0.8 * math.sin(ph), facing, (kn, kf))
-            except TypeError:                                   # older make(step, arm, facing)
-                fig = make(math.sin(ph), -0.8 * math.sin(ph), facing)
+            args = (math.sin(ph), -0.8 * math.sin(ph), facing) + (((kn, kf),) if knees else ())
+            fig = make(*args)                                   # errors inside make() surface instead of being swallowed
             fig.paint(sp, 0.0, light=(light[0] * facing, light[1]), palette=palette, layer="w", seed=seed, hands=24)
             for st in sorted(sp.strokes, key=lambda z: z.t0): st.paint(sub, 1e9)
             sub.composite(light_angle, elev)
