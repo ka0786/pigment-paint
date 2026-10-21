@@ -27,3 +27,28 @@
     SCALE=2 python3 scores/nachiketa.py bench/nk 18,47   # stills
     python3 scores/ribbon_test.py bench/rib              # dab vs ribbon
     python3 scores/figure_test.py bench/fig              # figure + moving sheet
+    python3 scores/bird_test.py bench/bird               # flapping flocks
+    python3 scores/pose_test.py bench/pose               # seated / standing / striding
+
+## v3.3 flocks + poses
+- `p.flock(path, t0, dur, n=, size=, style="light"|"ink", strength=, flap=, glide=, spread=, lag=)`:
+  birds fly a catmull path, redrawn every frame (anti-aliased, sub-pixel), so wings really beat:
+  fast downstroke, slower upstroke, glides, formation scatter, gentle banking. "light" birds feed the bloom.
+- `figures.standing(x, gy, s, facing, step, arm)`: a standing / striding figure (step and arm sample a walk).
+- Tests: `scores/bird_test.py`, `scores/pose_test.py`.
+- Nachiketa: faint dusk flock, birds leaving Death's door, a flock rising from the boy at "Arise, awake".
+
+## v3.4 walkers + real bird silhouettes
+- `p.walker(make, path, t0, dur, poses=8, cycle=, palette=, light=, box=, bob=, fade=)`: a painted walk cycle.
+  `make(step, arm, facing)` returns a Figure (e.g. `figures.standing`); each stride phase is painted once with
+  full form on its own small canvas (~0.3 s per pose), then the poses play in step as the figure travels the
+  path, with a body bob over each planted foot. Hand-painted animation: the brushwork lives between frames.
+- Birds: tapered, curved wings (quadratic shoulder-elbow-tip blade, trailing edge swept back), body and tail,
+  filled with anti-aliased sub-pixel polygons. Light birds tuned below white-hot.
+- Test: `scores/walk_test.py`. Nachiketa: the boy now walks in and sits, his seated form painted in place.
+
+## v3.5 knees
+- `figures.standing(..., knee=(near, far))`: a flexing knee comes forward and up, the shin folds back,
+  the foot lifts and its toes drop.
+- `p.walker` drives it: the swinging leg flexes (peak just after toe-off), the planted leg stays straight;
+  make() may take a 4th argument (knees) and old 3-argument makers still work. Default film uses 12 poses.

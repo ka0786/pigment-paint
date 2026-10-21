@@ -218,3 +218,35 @@ def seated(x, gy, s=1.0, facing=1):
     fig.capsule((X(56), Y(-8)), (X(10), Y(-1)), 7.5 * s, 6 * s)              # crossed shin, near
     fig.ellipse(X(60), Y(-6), 6.5 * s, 4.2 * s, -0.2 * f)                    # knee / foot
     return fig
+
+
+def standing(x, gy, s=1.0, facing=1, step=0.0, arm=0.0, knee=(0.0, 0.0)):
+    """a standing figure (~150 logical px tall at s=1), facing right (1) or left (-1).
+    step in [-1, 1] opens the stride (a walk cycle samples it); arm in [-1, 1] swings the near arm.
+    knee = (near, far) flexion 0..1: the swinging leg folds, its foot lifts and trails behind.
+    x is between the feet at the ground, gy the ground line."""
+    f = facing
+    X = lambda dx: x + dx * f * s
+    Y = lambda dy: gy + dy * s
+    fig = Figure()
+    st = 16 * step; sw = 14 * arm
+    fig.ellipse(X(2), Y(-140), 11 * s, 12.5 * s, 0.1 * f)                    # head
+    fig.ellipse(X(-4), Y(-151), 5.5 * s, 3.6 * s, -0.5 * f)                  # top-knot
+    fig.capsule((X(1), Y(-128)), (X(0), Y(-120)), 4.2 * s, 5 * s)            # neck
+    fig.poly([(X(-13), Y(-120)), (X(13), Y(-120)), (X(15), Y(-100)), (X(11), Y(-76)),
+              (X(11), Y(-68)), (X(-11), Y(-68)), (X(-11), Y(-78)), (X(-15), Y(-102))])  # chest + waist
+    fig.capsule((X(-3), Y(-74)), (X(3), Y(-70)), 10 * s, 9.5 * s)            # hips
+
+    def leg(hx, foot_x, k, r):
+        # thigh swings to the knee; a bent knee comes forward and up, the shin folds back and the foot lifts
+        kx, ky = hx + (foot_x - hx) * 0.5 + 6 * k, -34 + 3 * k
+        ax, ay = foot_x - 13 * k, -4 - 12 * k
+        fig.capsule((X(hx), Y(-66)), (X(kx), Y(ky)), r[0] * s, r[1] * s)
+        fig.capsule((X(kx), Y(ky)), (X(ax), Y(ay)), r[2] * s, r[3] * s)
+        fig.ellipse(X(ax + 5 - 2 * k), Y(ay + 2 + 1.5 * k), r[4] * s, r[5] * s, (0.15 + 0.9 * k) * f)  # toes drop as it lifts
+    leg(-5, -3 - st * 1.4, knee[1], (7.5, 5.5, 5.2, 3.8, 7.0, 2.8))         # far leg first, behind
+    leg(5, 4 + st * 1.4, knee[0], (7.8, 5.8, 5.4, 4.0, 7.5, 3.0))           # near leg
+    fig.capsule((X(12), Y(-116)), (X(14 + sw * 0.5), Y(-90)), 5 * s, 4.2 * s)        # near upper arm
+    fig.capsule((X(14 + sw * 0.5), Y(-90)), (X(13 + sw), Y(-66)), 4.2 * s, 3.4 * s)  # near forearm
+    fig.ellipse(X(13 + sw * 1.05), Y(-61), 3.8 * s, 4.6 * s, 0)              # hand
+    return fig

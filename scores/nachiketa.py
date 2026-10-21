@@ -15,7 +15,7 @@ ROOT = __file__.rsplit("/scores", 1)[0]
 sys.path.insert(0, ROOT)
 from pigment import *
 from pigment import rules as R
-from pigment.figures import seated
+from pigment.figures import seated, standing
 
 W, H, GY = 1280, 720, 470
 LAMPX = 534
@@ -98,6 +98,10 @@ boy = [
     C([(BX - 12, 467), (BX + 14, 470), (BX + 44, 466), (BX + 58, 458), (BX + 62, 466), (BX + 50, 471)]),  # crossed legs
     C([(BX + 46, 452), (BX + 52, 450), (BX + 56, 453)], 6),                         # hand
 ]
+# v3.4: he walks in (a painted walk cycle) and fades as his seated form is painted in place
+BOY_PAL = dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(200, 128, 78), rim=(255, 190, 120))
+p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), [(120, GY + 2), (280, GY), (BX + 6, GY)],
+         5.2, 6.5, poses=12, cycle=1.15, palette=BOY_PAL, light=(1.0, 0.15), box=(110, 200), seed=4, bob=1.4, fade=0.7)
 # v3.2: the boy is modelled, not outlined: body tone, glazes turning toward the lamp, a fine rim of light
 BOY_END = seated(BX, GY, s=1.0).paint(p, 11.5, light=(1.0, 0.15), layer="lines", speed=650, hands=16, seed=4,
                                     palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(200, 128, 78), rim=(255, 190, 120)))
@@ -167,6 +171,11 @@ with p.passage("mist", start=4.0, hands=6, layer="mist"):
         p.stroke(R.bezier((x, y), (x + L / 2, y + g.uniform(-6, 6)), (x + L, y + g.uniform(-4, 4)), 16),
                  Mop(g.uniform(14, 26)), Gouache((92, 74, 124), opacity=0.10, body=0.0), speed=900, taper=(0.3, 0.3), wobble=1.0)
 p.move("mist", 4.0, 64.0, dx=-90)
+
+# v3.3: flocks, redrawn every frame so the wings really beat
+p.flock([(-40, 150), (300, 112), (700, 128), (1340, 90)], 6.0, 16.0, n=4, size=7, strength=0.45, spread=30, seed=11)   # dusk, faint and far
+p.flock([(GX - 10, DY - 20), (1000, 250), (1150, 150), (1360, 60)], 49.0, 9.0, n=3, size=8, strength=0.9, seed=12)     # out of Death's door
+p.flock([(BX + 10, GY - 80), (560, 230), (820, 120), (1340, -20)], 61.5, 7.5, n=7, size=9, strength=1.1, lag=0.25, seed=13)  # "arise, awake"
 
 # ------------------------------------------------------------------ 7. what does not die: a flame in the boy (47-56 s)
 HX, HY = BX + 6, 418

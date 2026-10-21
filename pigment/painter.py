@@ -187,7 +187,7 @@ class Painter:
         self.cv = canvas; self.rng = np.random.default_rng(seed)
         self.strokes, self.ends, self.starts = [], {}, {}
         self._cur = None; self.twinkles = []; self.log = []; self.texts = []; self.motes = []
-        self.groups = {}; self.fades = []; self.op_keys = {}; self._layer = None; self.motion = {}
+        self.groups = {}; self.fades = []; self.op_keys = {}; self._layer = None; self.motion = {}; self.flocks = []; self.walkers = []
 
     def layer(self, name, opacity=1.0):
         """add a sheet on top of the stack. Paint into it with passage(..., layer=name) or stroke(layer=name);
@@ -421,6 +421,144 @@ class Painter:
         self.motes.append(dict(P=P, V=V, ph=g.uniform(0, 6.28, n), fr=g.uniform(0.2, 0.7, n), s=g.uniform(0.4, 1.0, n) * size,
                                col=np.array(color, f32) / 255, t0=t0, t1=t1, box=(x0, y0, x1, y1), k=strength))
 
+    # ------------------------------------------------------------ living things: flocks
+    def flock(self, path, t0, dur, n=5, size=9.0, color=(255, 214, 150), style="light", strength=1.2, width=1.1,
+              flap=0.55, spread=26.0, lag=0.35, glide=0.3, seed=None, fade=1.0):
+        """birds that fly a path (logical points), redrawn every frame, so wings really beat.
+        style "light": luminous line birds that bloom (udbhava); "ink": dark silhouettes against a sky.
+        size = half wingspan (logical px). flap = wingbeat period (s). glide = share of time spent gliding.
+        spread = formation scatter; lag = seconds each bird trails the leader."""
+        from . import rules as R
+        g = np.random.default_rng(seed if seed is not None else int(self.rng.integers(1e9)))
+        P = R.catmull(np.asarray(path, float), 24)
+        d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+        off = np.c_[g.normal(0, spread, n), g.normal(0, spread * 0.5, n)]; off[0] = 0
+        self.flocks.append(dict(P=P, d=d, t0=t0, dur=dur, n=n, off=off, lag=np.arange(n) * lag + g.uniform(0, lag * 0.5, n) * (np.arange(n) > 0),
+                                sz=size * g.uniform(0.75, 1.1, n), per=flap * g.uniform(0.85, 1.15, n), ph=g.uniform(0, 6.28, n),
+                                gl=glide, col=np.array(color, f32) / 255, style=style, k=strength, w=width, fade=fade,
+                                wob=g.uniform(0, 6.28, (n, 2))))
+
+    def _bird_shapes(self, F, t):
+        """polylines (screen px) for each visible bird of flock F at time t"""
+        sc = self.cv.s; out = []; P, d = F["P"], F["d"]
+        for i in range(F["n"]):
+            u = (t - F["t0"] - F["lag"][i]) / F["dur"]
+            if not (0 <= u <= 1): continue
+            s_ = u * d[-1]; j = min(len(d) - 2, int(np.searchsorted(d, s_) - 1)); j = max(0, j)
+            f = (s_ - d[j]) / max(1e-6, d[j + 1] - d[j]); p = P[j] + (P[j + 1] - P[j]) * f
+            tg = P[j + 1] - P[j]; hd = math.atan2(tg[1], tg[0])
+            wb = F["wob"][i]
+            p = p + F["off"][i] + 3.0 * np.array([math.sin(t * 0.9 + wb[0]), math.sin(t * 1.3 + wb[1])])
+            # wingbeat: fast downstroke, slower upstroke, with glides
+            ph = (t / F["per"][i] + F["ph"][i] / 6.28) % 1.0
+            cyc = (t / (F["per"][i] * 6) + F["ph"][i]) % 1.0
+            gliding = cyc < F["gl"]
+            w = 0.25 if gliding else (math.cos(ph * 2 * math.pi) if ph < 0.5 else math.cos(ph * 2 * math.pi))
+            w = 0.15 + 0.85 * (0.5 + 0.5 * w) if not gliding else 0.42            # 1 = wings up, 0 = down
+            S = F["sz"][i]
+            env = min(1.0, (t - F["t0"] - F["lag"][i]) / F["fade"], (F["t0"] + F["lag"][i] + F["dur"] - t) / F["fade"])
+            # bird seen from front/side: body at origin; each wing a tapered, curved blade (shoulder -> elbow -> tip)
+            lift = (w - 0.4) * S * 0.9
+            def wing(sg):
+                sh = np.array([sg * S * 0.10, -S * 0.02]); el = np.array([sg * S * 0.48, -lift * 0.75 - S * 0.14])
+                tp = np.array([sg * S, -lift * 1.3 + S * 0.10])
+                u = np.linspace(0, 1, 10)[:, None]
+                c = (1 - u) ** 2 * sh + 2 * u * (1 - u) * el + u ** 2 * tp          # quadratic centreline
+                tg = np.gradient(c, axis=0); nrm = np.c_[-tg[:, 1], tg[:, 0]] * sg
+                nrm /= np.maximum(1e-6, np.hypot(*nrm.T))[:, None]
+                th = S * 0.17 * (1 - u[:, 0]) ** 0.8 + S * 0.012                   # thick at the shoulder, a point at the tip
+                top = c - nrm * th[:, None] * 0.35; bot = c + nrm * th[:, None]      # trailing edge sweeps back below
+                return np.vstack([top, bot[::-1]])
+            body = np.c_[np.cos(np.linspace(0, 6.28, 12)) * S * 0.16, np.sin(np.linspace(0, 6.28, 12)) * S * 0.09 + S * 0.02]
+            tail = np.array([[-S * 0.05, S * 0.08], [0, S * 0.26], [S * 0.05, S * 0.08]])
+            polys = [wing(-1), wing(1), body, tail]
+            # bank slightly with the path's heading (birds flying left/right stay readable)
+            bank = 0.35 * math.sin(hd) if abs(math.cos(hd)) > 0.2 else 0.0
+            c, s2 = math.cos(bank), math.sin(bank)
+            Rm = np.array([[c, s2], [-s2, c]])
+            out.append(([(q @ Rm + p) * sc for q in polys], env))
+        return out
+
+    def _flocks(self, t, S, Et, copied):
+        sc = self.cv.s
+        for F in self.flocks:
+            if t < F["t0"] or t > F["t0"] + F["dur"] + F["lag"][-1] + 0.1: continue
+            for polys, env in self._bird_shapes(F, t):
+                allp = np.vstack(polys)
+                x0, y0 = np.floor(allp.min(0)).astype(int) - 8; x1, y1 = np.ceil(allp.max(0)).astype(int) + 8
+                X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(self.cv.W, x1), min(self.cv.H, y1)
+                if X0 >= X1 or Y0 >= Y1: continue
+                m = np.zeros((Y1 - Y0, X1 - X0), np.uint8)
+                qs = [np.round((q - (X0, Y0)) * 16).astype(np.int32) for q in polys]
+                cv2.fillPoly(m, qs, 255, cv2.LINE_AA, shift=4)
+                a = (m.astype(f32) / 255)[..., None] * f32(env)
+                if not copied: S, Et = S.copy(), Et.copy(); copied = True
+                sl = (slice(Y0, Y1), slice(X0, X1))
+                if F["style"] == "ink":
+                    S[sl] *= (1 - a * f32(min(1.0, F["k"])))
+                else:
+                    S[sl] += a * F["col"] * f32(F["k"] * 0.6)            # filled bodies: keep them below white-hot
+                    Et[sl] += a * F["col"] * f32(F["k"] * 0.9)
+        return S, Et
+
+    # ------------------------------------------------------------ walkers: a painted walk cycle
+    def walker(self, make, path, t0, dur, poses=8, cycle=1.1, light=(1.0, 0.1), palette=None, box=(110, 200),
+               fade=1.0, bob=2.0, seed=0, elev=0.55, light_angle=-2.2, opacity=1.0):
+        """a figure that walks a path (logical points). make(step, arm, facing) -> Figure standing on (box_w/2, box_h-6)
+        of a box x box logical sheet. Each of `poses` phases of the stride is painted once, with full form, on its
+        own small canvas; the frames then play in step while the figure travels (hand-painted animation)."""
+        from . import rules as R
+        from .canvas import Canvas
+        P = np.asarray(path, float)
+        facing = 1 if P[-1, 0] >= P[0, 0] else -1
+        bw, bh = box; sprites = []
+        for k in range(poses):
+            ph = k / poses * 2 * math.pi
+            sub = Canvas(bw, bh, paper=(0, 0, 0), seed=seed, scale=self.cv.s)
+            sp = Painter(sub, seed=seed); sp.layer("w")
+            # the leg moving forward (swing) folds at the knee; peak flexion just after toe-off
+            kn = max(0.0, math.cos(ph - 0.35)) ** 1.5; kf = max(0.0, -math.cos(ph - 0.35)) ** 1.5
+            try:
+                fig = make(math.sin(ph), -0.8 * math.sin(ph), facing, (kn, kf))
+            except TypeError:                                   # older make(step, arm, facing)
+                fig = make(math.sin(ph), -0.8 * math.sin(ph), facing)
+            fig.paint(sp, 0.0, light=(light[0] * facing, light[1]), palette=palette, layer="w", seed=seed, hands=24)
+            for st in sorted(sp.strokes, key=lambda z: z.t0): st.paint(sub, 1e9)
+            sub.composite(light_angle, elev)
+            L = sub.layers[-1]; spr = L.sprite(*sub._lgt)
+            sprites.append(dict(rgb=spr["rgb"].copy(), a=np.ascontiguousarray(spr["a"]).copy(), e=spr["e"].copy(),
+                                box=spr["box"]))
+        Pc = R.catmull(P, 24); d = np.r_[0, np.cumsum(np.hypot(*np.diff(Pc, axis=0).T))]
+        self.walkers.append(dict(spr=sprites, P=Pc, d=d, t0=t0, dur=dur, cycle=cycle, bw=bw, bh=bh, fade=fade, bob=bob, op=opacity))
+
+    def _walkers(self, t, S, Et, copied, cap):
+        sc = self.cv.s
+        for Wk in self.walkers:
+            u = (t - Wk["t0"]) / Wk["dur"]
+            if not (0 <= u <= 1): continue
+            env = min(1.0, (t - Wk["t0"]) / Wk["fade"], (Wk["t0"] + Wk["dur"] - t) / Wk["fade"]) * Wk["op"]
+            P, d = Wk["P"], Wk["d"]; s_ = u * d[-1]
+            j = max(0, min(len(d) - 2, int(np.searchsorted(d, s_) - 1))); f = (s_ - d[j]) / max(1e-6, d[j + 1] - d[j])
+            x, y = P[j] + (P[j + 1] - P[j]) * f
+            phs = ((t - Wk["t0"]) / Wk["cycle"]) % 1.0
+            k = int(phs * len(Wk["spr"])) % len(Wk["spr"]); sp = Wk["spr"][k]
+            y -= Wk["bob"] * abs(math.sin(phs * 2 * math.pi))          # the body rises over each planted foot
+            by0, by1, bx0, bx1 = sp["box"]
+            ox = (x - Wk["bw"] / 2) * sc + bx0; oy = (y - (Wk["bh"] - 6)) * sc + by0
+            X0, Y0 = int(math.floor(ox)), int(math.floor(oy)); fx, fy = ox - X0, oy - Y0
+            h, w = sp["a"].shape
+            M = np.array([[1, 0, fx], [0, 1, fy]], np.float32); dsz = (w + 2, h + 2)
+            wp = lambda a: cv2.warpAffine(a, M, dsz, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            A, rgb, e = wp(sp["a"]), wp(sp["rgb"]), wp(sp["e"])
+            cx0, cy0 = max(0, X0), max(0, Y0); cx1, cy1 = min(self.cv.W, X0 + w + 2), min(self.cv.H, Y0 + h + 2)
+            if cx0 >= cx1 or cy0 >= cy1: continue
+            ls = (slice(cy0 - Y0, cy1 - Y0), slice(cx0 - X0, cx1 - X0)); sl = (slice(cy0, cy1), slice(cx0, cx1))
+            if not copied: S, Et = S.copy(), Et.copy(); copied = True
+            a = A[ls][..., None] * f32(env); ee = e[ls] * f32(env)
+            S[sl] = S[sl] * (1 - a) + (rgb[ls] * f32(env) + np.minimum(ee, cap) * f32(0.8)) * self._vig[sl]
+            Et[sl] = Et[sl] * (1 - a) + ee
+        return S, Et
+
     def _air(self, e4, t):
         h4, w4 = e4.shape[:2]
         for m in self.motes:
@@ -484,6 +622,8 @@ class Painter:
             y0, y1, x0, x1 = reg
             self._S[y0:y1, x0:x1] = (lit[y0:y1, x0:x1] + np.minimum(cv.Et[y0:y1, x0:x1], cap) * f32(0.8)) * self._vig[y0:y1, x0:x1]
         S, Et = (self._S, cv.Et) if not self.motion else self._sprites(t, self._S, cv.Et, cap)
+        if self.walkers: S, Et = self._walkers(t, S, Et, S is not self._S, cap)
+        if self.flocks: S, Et = self._flocks(t, S, Et, S is not self._S)
         # HDR bloom: a mip pyramid of the emitted light, each level softly blurred, summed back up
         lv = np.minimum(cv2.resize(Et, (W // 2, H // 2), interpolation=cv2.INTER_AREA), cap)
         levels = []
