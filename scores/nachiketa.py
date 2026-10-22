@@ -15,7 +15,7 @@ ROOT = __file__.rsplit("/scores", 1)[0]
 sys.path.insert(0, ROOT)
 from pigment import *
 from pigment import rules as R
-from pigment.figures import seated, standing
+from pigment.figures import seated, standing, seated_dressed, paint_dressed
 
 W, H, GY = 1280, 720, 470
 LAMPX = 534
@@ -29,6 +29,7 @@ circle = lambda cx, cy, r, a0=0.0, a1=2 * math.pi, n=48: np.c_[cx + r * np.cos(n
 cv = Canvas(W, H, paper=NIGHT, seed=7, scale=SCALE)
 p = Painter(cv, seed=7)
 p.layer("mist")           # v3.2: a moving sheet of low mist that drifts the whole film
+p.layer("dawn")           # v4: the dawn is painted over the night sky at the end
 p.layer("lines")          # the drawing, above the paint
 p.layer("maya")           # temptations: dissolve without touching anything else
 p.layer("fg")             # v4: foreground grass, a moving sheet in front of everything (parallax + wind)
@@ -69,6 +70,9 @@ with p.passage("hills", after="sky", gap=-1.2, hands=12, travel=9000):
                 c = tuple(int(v * (1.0 - 0.12 * k) + g.uniform(-1.5, 1.5)) for v in col)
                 p.stroke([(x0 + 1, row), (x1 - 1, row + g.uniform(-0.6, 0.6))], Flat(2.6), Gouache(c, opacity=0.9, body=0.0),
                          speed=2400, taper=(0.0, 0.0))
+        for i0 in range(0, len(xs) - 1, 40):                         # v4: one soft pass along the crest hides the row ends
+            seg = np.c_[xs[i0:i0 + 42], ys[i0:i0 + 42] + 2.4]
+            p.stroke(seg, Round(3.0), Gouache(col, opacity=0.95, body=0.0), speed=2400, taper=(0.0, 0.0))
 with p.passage("ground", after="hills", gap=-0.8, hands=14, travel=9000):
     for y in np.arange(GY - 2, H + 16, 8):
         for x0 in np.arange(-200, W, 300):
@@ -123,8 +127,9 @@ BOY_PAL = dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(200, 128, 78), rim=(25
 p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), [(120, GY + 2), (280, GY), (BX + 6, GY)],
          5.2, 6.5, poses=12, cycle=1.15, palette=BOY_PAL, light=(1.0, 0.15), box=(110, 200), seed=4, bob=1.4, fade=0.7)
 # v3.2: the boy is modelled, not outlined: body tone, glazes turning toward the lamp, a fine rim of light
-BOY_END = seated(BX, GY, s=1.0).paint(p, 11.5, light=(1.0, 0.15), layer="lines", speed=650, hands=16, seed=4,
-                                    palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(200, 128, 78), rim=(255, 190, 120)))
+# v4: dressed: a profile face, a dhoti over the crossed legs, a shawl over the shoulder
+BOY_END = paint_dressed(p, seated_dressed(BX, GY, s=1.0), 11.5, light=(1.0, 0.15), layer="lines", speed=700, hands=18, seed=4)
+print("boy painted by", round(BOY_END, 2))
 LX, LY = BX + 104, GY - 4
 with p.passage("lamp", start=BOY_END + 0.3, layer="lines"):
     p.stroke(C([(LX - 14, LY - 7), (LX - 9, LY + 2), (LX + 9, LY + 2), (LX + 14, LY - 7)]), Rigger(1.0), Luminous(GOLD, glow=0.08), speed=60)
@@ -202,7 +207,7 @@ p.flock([(BX + 10, GY - 80), (560, 230), (820, 120), (1340, -20)], 61.5, 7.5, n=
 with p.passage("fg", start=8.5, hands=10, layer="fg", travel=4000):
     for _ in range(330):
         side = g.random()
-        x = g.uniform(-30, 300) if side < 0.45 else (g.uniform(1000, W + 30) if side < 0.9 else g.uniform(300, 1000))
+        x = g.uniform(-30, 300) if side < 0.5 else g.uniform(1000, W + 30)
         far = x > 300 and x < 1000
         h = g.uniform(14, 40) if far else g.uniform(40, 150) * (1.0 if (x < 140 or x > 1140) else 0.7)
         y0 = H + 6; lean = g.normal(0.25, 0.25) * h
@@ -225,7 +230,47 @@ p.pool(GX, GY + 64, 165, 30, axis=GY + 18, strength=0.62, tint=(150, 150, 205), 
 
 # the lamp, Death's disc and the flame are real lights: they warm the paint, rake the impasto, cast shadows
 p.light(LX, LY - 16, EMBER, intensity=0.9, radius=70, t0=BOY_END + 0.6, fade=1.2, flicker=0.3, casters=["lines"], ground=GY + 2, pool=0.10)
-p.light(DX, DY, (196, 180, 255), intensity=0.7, radius=120, t0=32.0, fade=2.0, casters=["lines"], ground=GY + 18, pool=0.06, shadow=0.5)
+p.light(DX, DY, (196, 180, 255), intensity=0.7, radius=120, t0=32.0, t1=64.0, fade=2.0, casters=["lines"], ground=GY + 18, pool=0.06, shadow=0.5)
+
+# v4 story: the three boons are three lamps lit on Death's steps, one by one, as he offers them
+for k, bx in enumerate((GX - 70, GX, GX + 70)):
+    t0 = 32.6 + k * 1.3; by = GY + 4
+    with p.passage(f"boon{k}", start=t0, layer="lines"):
+        p.stroke(C([(bx - 9, by - 5), (bx - 6, by + 1), (bx + 6, by + 1), (bx + 9, by - 5)]), Rigger(0.9), Luminous(GOLD, glow=0.08), speed=50)
+        p.stroke(C([(bx, by - 6), (bx - 3, by - 11), (bx, by - 19), (bx + 3, by - 11), (bx, by - 6)], 8), Rigger(0.8), Luminous(EMBER, glow=0.5), speed=30)
+        p.stroke(circle(bx, by - 12, 12), Mop(14), Light(EMBER, intensity=0.05), dur=0.8)
+    p.twinkle(bx, by - 13, EMBER, 4, t0 + 0.5, period=0.7 + 0.13 * k, amp=0.5, strength=0.5)
+    p.light(bx, by - 12, EMBER, intensity=0.45, radius=34, t0=t0 + 0.4, fade=0.8, flicker=0.3, ground=GY + 18, pool=0.08)
+
+# v4 story: dawn. The night sky is repainted, row by row, warm at the horizon where the sun will rise
+SUNX = 170
+xs_r, ys_r = ridge(GY + 2, 58, 21)
+with p.passage("dawn", start=60.2, hands=22, layer="dawn", travel=12000):
+    for row in np.arange(-24, GY + 2, 9.0):
+        sky = ys_r > row                                         # only where the sky shows above the far hills
+        edges = np.flatnonzero(np.diff(np.r_[0, sky.astype(int), 0]))
+        for a, b in zip(edges[::2], edges[1::2]):
+            x0, x1 = xs_r[a], xs_r[min(b, len(xs_r) - 1)]
+            for xa in np.arange(x0 - g.uniform(0, 260), x1, 260):     # staggered per row, overlapping: no seams
+                xa = max(xa, x0); xb = min(x1, xa + 380)
+                if xb - xa < 4: continue
+                k = max(0.0, min(1.0, row / GY)); xm = (xa + xb) / 2
+                near = math.exp(-((xm - SUNX) / 520) ** 2)          # warmer toward the sun
+                top, mid, low = np.array((34, 36, 78)), np.array((122, 84, 124)), np.array((246, 170, 112))
+                c = top + (mid - top) * min(1, k / 0.6) if k < 0.6 else mid + (low - mid) * ((k - 0.6) / 0.4) * (0.55 + 0.45 * near)
+                c = tuple(int(v + g.uniform(-3, 3)) for v in c)
+                p.stroke(R.bezier((xa, row), ((xa + xb) / 2, row + g.uniform(-3, 3)), (xb, row + g.uniform(-2, 2)), 14), Mop(11),
+                         Gouache(c, opacity=0.78, body=0.0), speed=2600, taper=(0.04, 0.04), wobble=1.0)
+    SUNY = float(np.interp(SUNX, xs_r, ys_r)) - 4                   # the sun's rim, just clearing the far hills
+    p.stroke(circle(SUNX, SUNY, 7, math.pi, 2 * math.pi, 20), Round(5), Luminous((255, 214, 150), glow=0.5), at=64.0, dur=1.5)
+    p.stroke(circle(SUNX, SUNY, 10), Mop(16), Light((255, 190, 120), intensity=0.03), at=64.6, dur=2.0)
+p.light(SUNX, GY - 20, (255, 190, 130), intensity=0.6, radius=260, t0=64.0, fade=3.5, ground=GY + 2, pool=0.08)
+
+# v4 story: he rises and walks home, toward the sunrise, carrying the flame
+p.fade(62.6, 0.9, rect=(BX - 42, GY - 122, BX + 82, GY + 6), layer="lines")
+p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), [(BX + 6, GY), (330, GY + 1), (190, GY + 2)],
+         62.9, 8.6, poses=12, cycle=1.2, palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(230, 150, 90), rim=(255, 200, 140)),
+         light=(-1.0, 0.15), box=(110, 200), seed=5, bob=1.4, fade=0.8)
 
 # ------------------------------------------------------------------ 7. what does not die: a flame in the boy (47-56 s)
 HX, HY = BX + 6, 418
@@ -239,7 +284,7 @@ with p.passage("atman", start=47.5, layer="lines"):
         p.stroke(R.bezier((HX + 4, HY - 6), mid, end), Rigger(0.6),
                  Luminous((255, 230, 180), glow=0.05, opacity=0.6), at=50.0 + i * 0.12, dur=2.4, taper=(0.1, 0.4), end_p=0.2)
 p.twinkle(HX, HY - 2, (255, 230, 170), 6, 49.0, period=2.4, amp=0.4, strength=0.5)
-p.light(HX, HY, (255, 214, 150), intensity=0.5, radius=55, t0=48.5, fade=1.6, flicker=0.08)
+p.light(HX, HY, (255, 214, 150), intensity=0.5, radius=55, t0=48.5, t1=62.4, fade=1.0, flicker=0.08)
 
 # ------------------------------------------------------------------ type
 def title(dev, latin, eng, x, y, t0, t1):
@@ -259,10 +304,11 @@ line("Ask for gold, for elephants, for kingdoms. Live as long as you like.", 37.
 line("\u201cKeep them,\u201d said the boy. \u201cTell me what does not die.\u201d", 44.2, 49.0, size=25)
 p.text("न जायते म्रियते वा विपश्चित्", 330, 118, 50.0, 57.5, size=32, font=DEV, color=GOLD, glow=0.45, fade=1.2, shade=0.6)
 line("The Self is not born. It does not die.", 50.6, 57.5)
-p.text("उत्तिष्ठत जाग्रत", 330, 118, 58.5, 67.5, size=34, font=DEV, color=GOLD, glow=0.5, fade=1.2, shade=0.6)
-p.text("ARISE. AWAKE.", 330, 160, 59.2, 67.5, size=24, font="Cormorant.ttf", color=(245, 238, 222), tracking=8, glow=0.2, fade=1.2, shade=0.6)
+p.text("उत्तिष्ठत जाग्रत", 330, 118, 58.5, 66.0, size=34, font=DEV, color=GOLD, glow=0.5, fade=1.2, shade=0.6)
+line("And the boy walked home into the dawn.", 66.4, 71.6)
+p.text("ARISE. AWAKE.", 330, 160, 59.2, 66.0, size=24, font="Cormorant.ttf", color=(245, 238, 222), tracking=8, glow=0.2, fade=1.2, shade=0.6)
 
-spec = dict(duration=68.0, fps=24, light=(-2.4, -1.5), elev=0.55, glow_cap=6.0, camera=((1.0, 0.5, 0.5), (1.075, 0.56, 0.56)), encode=os.environ.get("ENC", "delivery"))
+spec = dict(duration=72.0, fps=24, light=(-2.4, -1.5), elev=0.55, glow_cap=6.0, camera=((1.0, 0.5, 0.5), (1.075, 0.56, 0.56)), encode=os.environ.get("ENC", "delivery"))
 for r in p.log: print(r)
 print("strokes", len(p.strokes), "scale", SCALE)
 out = sys.argv[1]

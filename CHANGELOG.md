@@ -73,3 +73,23 @@
   stones, and the pool before Death's door.
 - `p.twinkle(..., t1=, fade=)` can now end.
 - Known limit: a moving sheet composites above all static sheets, so the mist is static again.
+
+# v4.1 (parts 5-8 of the v4 plan)
+- **Speed** `python3 -m pigment.parallel score.py out.mp4 --workers 2`: each worker paints the whole score
+  (cheap) but composites and encodes only its own chunk of frames (env PIGMENT_CHUNK=k/N; threads split with
+  NUMBA_NUM_THREADS and PIGMENT_X264_THREADS); chunks are joined losslessly with ffmpeg concat.
+  Point lights are now one fused numba kernel with their static fields (falloff, raking, shadow, pool)
+  precomputed: 110 ms -> 16 ms per frame; a whole frame 375 -> 244 ms.
+- **The boy, dressed** `figures.seated_dressed / paint_dressed`: a profile (brow, nose, lips, chin, back of
+  the skull, an eye), a dhoti over the crossed legs, a shawl over the far shoulder falling down the back and a
+  fold across the chest, the near arm resting on the cloth, fold lines. Palettes SKIN / DHOTI / SHAWL.
+  `Figure.paint` passages no longer drift backwards in time (its end time was wrong for short passages).
+  Test: scores/dressed_test.py (old vs new side by side).
+- **Story beats**: the three boons are three lamps lit one by one on Death's steps (each a flickering light);
+  at the end the night is repainted as dawn (a `dawn` sheet, rows staggered so no seams, clipped to the sky above
+  the hills), the sun's rim clears the hills and its light warms the ground; the boy rises and walks home toward
+  the sunrise; Death's light and the heart-flame dim. Film is now 72 s (+12 s intro).
+- **Sound** `sound/nachiketa_sound.py`: tanpura drone (Pa-Sa-Sa-low Sa, jawari swell of upper partials),
+  breathing wind, temple bells on the cues (drop, diya, star, door, Yama, three boons, "keep them", the flame,
+  "arise", the sun), a water drop, a synthetic room. All synthesised, no samples, mixed into the MP4 as AAC.
+- Hills: one soft pass along each crest hides the row ends.

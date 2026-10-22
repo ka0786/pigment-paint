@@ -611,9 +611,14 @@ class Painter:
                 S_[:int(max(0, lyp - 2))] = 0
                 shadow = np.maximum(shadow, cv2.GaussianBlur(S_, (0, 0), 9 * sc))
             shadow = np.clip(shadow * 1.3, 0, 1)
-        Lt["cache"] = dict(box=(Y0, Y1, X0, X1), fall=fall[..., None], rake=rake[..., None], shadow=shadow[..., None],
-                           pool=(fall * np.clip((yy - (Lt["gy"] or 0) * sc) / (8 * sc), 0, 1))[..., None] if Lt["gy"] is not None else fall[..., None] * 0,
-                           ver=cv.ver if hasattr(cv, "ver") else 0, t=None)
+        pool = (fall * np.clip((yy - Lt["gy"] * sc) / (8 * sc), 0, 1)) if Lt["gy"] is not None else fall * 0
+        vig = (1 - 0.35 * (((xx - cv.W / 2) / cv.W) ** 2 + ((yy - cv.H / 2) / cv.H) ** 2) * 2)[..., None].astype(f32)   # same as frame()'s
+        shf = (1 - shadow * f32(Lt["sh"])).astype(f32)
+        col = Lt["col"].astype(f32)
+        A = (fall * (1.6 + f32(Lt["rake"]) * rake))[..., None] * col * shf[..., None]
+        P = (pool * f32(Lt["pool"]))[..., None] * col * shf[..., None] * vig
+        Lt["cache"] = dict(box=(Y0, Y1, X0, X1), shf=np.ascontiguousarray(shf), A=np.ascontiguousarray(A.astype(f32)),
+                           P=np.ascontiguousarray(P.astype(f32)), t=None)
 
     def _lights(self, t, S, Et, copied):
         cv = self.cv
@@ -627,13 +632,9 @@ class Painter:
             ph = Lt["ph"]
             fl = 1.0 + Lt["fl"] * (0.55 * math.sin(t * 7.3 + ph[0]) + 0.3 * math.sin(t * 13.1 + ph[1]) + 0.15 * math.sin(t * 23.7 + ph[2]))
             k = f32(Lt["I"] * env * fl)
-            Y0, Y1, X0, X1 = c["box"]; sl = (slice(Y0, Y1), slice(X0, X1))
+            Y0, Y1, X0, X1 = c["box"]
             if not copied: S, Et = S.copy(), Et.copy(); copied = True
-            sh = 1 - c["shadow"] * f32(Lt["sh"])
-            base = S[sl]
-            lit = base * (1 + c["fall"] * k * Lt["col"] * (1.6 + f32(Lt["rake"]) * c["rake"])) * sh
-            lit += c["pool"] * k * f32(Lt["pool"]) * Lt["col"] * sh * self._vig[sl]
-            S[sl] = lit
+            fast.light_apply(S, Y0, X0, c["shf"], c["A"], c["P"], k)
         return S, Et
 
     # ------------------------------------------------------------ v4: still water that mirrors the scene
@@ -797,7 +798,7 @@ class Painter:
             vf = []
             if spec.get("out_size"): vf = ["-vf", "scale=%d:%d:flags=lanczos" % tuple(spec["out_size"])]
             ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                                   "-s", f"{self.cv.W}x{self.cv.H}", "-r", str(fps), "-i", "-"] + vf + ["-c:v", "libx264"] + enc +
+                                   "-s", f"{self.cv.W}x{self.cv.H}", "-r", str(fps), "-i", "-"] + vf + ["-c:v", "libx264"] + (["-threads", os.environ["PIGMENT_X264_THREADS"]] if os.environ.get("PIGMENT_X264_THREADS") else []) + enc +
                                   ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                                    "-movflags", "+faststart", tmp_out], stdin=subprocess.PIPE)
         prev = sorted(previews or [])
@@ -810,7 +811,12 @@ class Painter:
                     ff.stdin.write(buf)
             wt = threading.Thread(target=writer, daemon=True); wt.start()
         n = int(dur * fps)
-        for i in range(n):
+        ch = os.environ.get("PIGMENT_CHUNK")            # v4: "k/N" composites and encodes only frames [k*n/N, (k+1)*n/N)
+        f0, f1 = 0, n
+        if ch and ff:
+            kk, NN = (int(v) for v in ch.split("/"))
+            f0, f1 = kk * n // NN, (kk + 1) * n // NN
+        for i in range(f1):
             t = i / fps
             while nxt < len(order) and order[nxt].t0 <= t:
                 active.append(order[nxt]); nxt += 1
@@ -819,7 +825,7 @@ class Painter:
             self.cv.step_wet(1 / fps)
             if self.fades: self._apply_fades(t)
             if len(self.op_keys): self._apply_opacity(t)
-            if ff:
+            if ff and i >= f0:
                 q.put(self.frame(t, spec).tobytes())          # encoding overlaps with painting
                 if i % 240 == 0: print(f"frame {i}/{n}", flush=True)
             elif prev and t + 1e-6 >= prev[0]:

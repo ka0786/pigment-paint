@@ -11,7 +11,7 @@ paint that has been laid down so far.
   <img src="docs/demos/tara.gif" width="480" alt="Tara and the Little Light: a firefly guides a lost rabbit home">
 </p>
 
-> Private preview, version 0.4.0. Interfaces may still change.
+> Private preview, version 0.4.1. Interfaces may still change.
 
 ## What it does
 
@@ -168,7 +168,7 @@ p.render("hello.mp4", dict(duration=9.0, fps=24, light=(-2.4, -1.5), elev=0.55))
 | `calligraphy.glyph_strokes(text, font, size, x, y)` | any font turned into brush strokes in writing order (Devanagari headline last) |
 | `p.flock(path, t0, dur, n=, size=, style="light" or "ink")` | birds that fly a path and beat their wings |
 | `p.walker(make, path, t0, dur, poses=, cycle=)` | a painted walk cycle from `figures.standing` poses |
-| `trees.LineTree(...).paint(...)`, `figures.seated(...)`, `figures.standing(...)` | a glowing tree that grows; figures painted with form |
+| `trees.LineTree(...).paint(...)`, `figures.seated(...)`, `figures.standing(...)`, `figures.seated_dressed(...)` | a glowing tree that grows; figures painted with form, including a dressed seated figure in profile |
 | `p.render(out, spec, previews=None)` | perform and encode; `previews=[t, ...]` saves stills instead |
 
 `spec` takes `duration`, `fps`, `light`, `elev`, `camera`, `glow_cap`, `white`, `grain`, `bloom`, `encode`
@@ -226,7 +226,7 @@ timeout accordingly for long or 2x scenes.
 | `scenes/photo_monalisa.json` | the *Mona Lisa*, painted from a public-domain scan at 2x |
 | `scenes/photo_tree.json` | an oil painting of a tree from a photo, with a signature |
 | `scores/tara_firefly.py` | *Tara and the Little Light*, a 53-second bedtime story |
-| `scores/nachiketa_intro.py`, `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad): a 12-second brush-written intro and the 68-second film; `scripts/nachiketa_film.sh` renders both and crossfades them |
+| `scores/nachiketa_intro.py`, `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad): a 12-second brush-written intro and the 72-second film; `scripts/nachiketa_film.sh` renders both in parallel, crossfades them and adds the score from `sound/nachiketa_sound.py` (tanpura, wind and bells, all synthesised) |
 | `scores/*_test.py` | ribbons, figures, poses, birds, walk cycles, trees, painter checks, and `agent_test.py` for the CLI and MCP server |
 
 ## Performance
@@ -234,6 +234,9 @@ timeout accordingly for long or 2x scenes.
 - Strokes are laid by numba kernels. On a laptop, the 720x1080 Mona Lisa previews in about 20 seconds at 1x and 35 seconds at 2x.
 - `SCALE=2` (or `"scale": 2`) paints on a 2x sheet for crisp edges; expect roughly 2-4x the time.
 - Pass still times to preview a scene in seconds before rendering the full video.
+- Render a Python score in parallel: `python3 -m pigment.parallel scores/nachiketa.py out.mp4 --workers 2`.
+  Each worker paints the whole score but composites and encodes only its own run of frames, and the runs are
+  joined without re-encoding. Each worker at 2x needs about 2 GB of memory.
 
 ## Roadmap
 

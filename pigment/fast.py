@@ -309,3 +309,15 @@ def lay_ribbon(kind, i0, i1, cx, cy, rr, load, bristle, streak, soft, M, HB, my0
     if by1 < 0:
         return -1, 0, 0, 0
     return by0, by1, bx0, bx1
+
+
+@njit(parallel=True, fastmath=True, cache=True)
+def light_apply(S, Y0, X0, shf, A, P, k):
+    """v4 point light, fused: S = S*shf + k*(S*A + P) over the light's box (shf: shadow, A: warm gain, P: pool)"""
+    h, w = shf.shape
+    for y in prange(h):
+        for x in range(w):
+            s = shf[y, x]
+            for c in range(3):
+                b = S[Y0 + y, X0 + x, c]
+                S[Y0 + y, X0 + x, c] = b * s + k * (b * A[y, x, c] + P[y, x, c])

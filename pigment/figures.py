@@ -168,7 +168,7 @@ class Figure:
                         p.stroke(a, Mop(br * s), Gouache(col, opacity=op, body=0.0), speed=speed, taper=(0.2, 0.2), wobble=0.0)
                     else:         # a few drawn strokes along the form give it a painted surface
                         p.stroke(a, Filbert(br * s), Gouache(col, opacity=op, body=0.12), speed=speed, taper=(0.35, 0.35), wobble=0.05)
-            t = _end(p, nm, t) - 0.2
+            t = max(t + 0.12, _end(p, nm, t) - 0.2)      # v4: never drifts backwards
         t3 = t + 0.2
         tend = t3
         # 4. contour: one fine line that thins in the light, and a rim of reflected light on the lit edge
@@ -195,7 +195,7 @@ class Figure:
                             seg = a[i0:i1] - nrm[i0:i1] * 0.9 * s
                             p.stroke(seg, Rigger(0.9 * s), Luminous(P["rim"], glow=0.12, opacity=0.8), speed=speed * 0.5, taper=(0.3, 0.3))
             tend = _end(p, name + "_line", t3)
-        return tend
+        return max(tend, t3, t1)
 
 
 def seated(x, gy, s=1.0, facing=1):
@@ -250,3 +250,57 @@ def standing(x, gy, s=1.0, facing=1, step=0.0, arm=0.0, knee=(0.0, 0.0)):
     fig.capsule((X(14 + sw * 0.5), Y(-90)), (X(13 + sw), Y(-66)), 4.2 * s, 3.4 * s)  # near forearm
     fig.ellipse(X(13 + sw * 1.05), Y(-61), 3.8 * s, 4.6 * s, 0)              # hand
     return fig
+
+
+# ------------------------------------------------------------ v4: a dressed figure (face, dhoti, shawl)
+SKIN = dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(200, 128, 78), rim=(255, 190, 120))
+DHOTI = dict(shadow=(30, 18, 16), body=(78, 48, 34), lit=(214, 146, 82), rim=(255, 204, 140))
+SHAWL = dict(shadow=(16, 12, 20), body=(36, 28, 38), lit=(176, 128, 96), rim=(255, 210, 160))
+
+
+def seated_dressed(x, gy, s=1.0, facing=1):
+    """Nachiketa, seated, with a profile (brow, nose, lips, chin), a dhoti over the crossed legs and an
+    uttariya (shawl) over the far shoulder, crossing the chest. Returns dict of Figures + fold paths."""
+    f = facing
+    X = lambda dx: x + dx * f * s
+    Y = lambda dy: gy + dy * s
+    body = seated(x, gy, s, facing)
+    # profile: the face is drawn forward of the skull, so the head reads as a head and not a ball
+    body.ellipse(X(9), Y(-90), 8.5 * s, 9.5 * s, 0.3 * f)                    # cheek and jaw
+    body.capsule((X(15.5), Y(-99)), (X(18.6), Y(-93)), 2.2 * s, 1.6 * s)     # nose
+    body.ellipse(X(15.5), Y(-88.5), 2.4 * s, 1.8 * s, 0.2 * f)               # lips
+    body.ellipse(X(13), Y(-83.5), 3.6 * s, 3.0 * s, 0.1 * f)                 # chin
+    body.ellipse(X(-6), Y(-92), 4.0 * s, 6.0 * s, 0.1 * f)                   # back of the skull
+    dhoti = Figure()
+    dhoti.poly([(X(-21), Y(-16)), (X(-4), Y(-22)), (X(22), Y(-24)), (X(46), Y(-22)), (X(60), Y(-17)),
+                (X(69), Y(-8)), (X(64), Y(1)), (X(36), Y(3)), (X(6), Y(3)), (X(-20), Y(2)), (X(-24), Y(-6))])
+    dhoti.capsule((X(-12), Y(-14)), (X(48), Y(-14)), 9.5 * s, 8.0 * s)      # the cloth rounds over the thighs
+    shawl = Figure()
+    shawl.poly([(X(-12), Y(-77)), (X(-3), Y(-78)), (X(-7), Y(-60)), (X(-12), Y(-38)), (X(-15), Y(-16)),
+                (X(-25), Y(-13)), (X(-23), Y(-36)), (X(-19), Y(-60))])       # over the far shoulder, falling down the back
+    shawl.capsule((X(9), Y(-75)), (X(-7), Y(-42)), 2.8 * s, 3.4 * s)        # a narrow fold across the chest
+    arm = Figure()                                                          # the near arm rests on the dhoti
+    arm.capsule((X(20), Y(-44)), (X(42), Y(-20)), 4.4 * s, 3.6 * s)
+    arm.ellipse(X(46), Y(-18), 5 * s, 3.6 * s, 0.4 * f)
+    folds = [  # a few fold lines, drawn after the cloth is modelled
+        [(X(-14), Y(-12)), (X(8), Y(-17)), (X(30), Y(-18))], [(X(4), Y(-3)), (X(26), Y(-9)), (X(50), Y(-12))],
+        [(X(24), Y(-14)), (X(27), Y(-4)), (X(29), Y(3))], [(X(40), Y(-6)), (X(54), Y(-10)), (X(64), Y(-6))],
+        [(X(-10), Y(-70)), (X(-15), Y(-50)), (X(-19), Y(-24))], [(X(-6), Y(-62)), (X(-12), Y(-40)), (X(-15), Y(-18))],
+    ]
+    return dict(body=body, dhoti=dhoti, shawl=shawl, arm=arm, folds=folds, eye=(X(11.5), Y(-96.5)), brow=[(X(8), Y(-100.5)), (X(13), Y(-101))])
+
+
+def paint_dressed(p, parts, t0, light=(1.0, 0.15), layer=None, speed=650, hands=16, seed=4):
+    """paint the body, then the dhoti and the shawl over it, then folds and the eye. Returns the end time."""
+    t = parts["body"].paint(p, t0, light=light, layer=layer, speed=speed, hands=hands, seed=seed, palette=SKIN)
+    t = parts["dhoti"].paint(p, t - 0.6, light=light, layer=layer, speed=speed, hands=hands, seed=seed + 1, palette=DHOTI, line=False)
+    t = parts["arm"].paint(p, t - 0.4, light=light, layer=layer, speed=speed, hands=hands, seed=seed + 3, palette=SKIN)
+    t = parts["shawl"].paint(p, t - 0.5, light=light, layer=layer, speed=speed, hands=hands, seed=seed + 2, palette=SHAWL, line=False)
+    nm = "dress_%d" % int(t0 * 100)
+    with p.passage(nm, start=t - 0.3, hands=3, layer=layer):
+        for fpth in parts["folds"]:
+            p.stroke(R.catmull(np.array(fpth, float), 6), Rigger(0.7), Gouache((22, 14, 16), opacity=0.55, body=0.05), speed=120, taper=(0.4, 0.5))
+        ex, ey = parts["eye"]
+        p.stroke([(ex - 1.6, ey), (ex + 1.4, ey + 0.3)], Rigger(0.7), Gouache((6, 5, 8), opacity=0.9, body=0.0), speed=40)
+        p.stroke(np.array(parts["brow"], float), Rigger(0.6), Luminous((255, 196, 140), glow=0.04, opacity=0.5), speed=60, taper=(0.3, 0.3))
+    return _end(p, nm, t)
