@@ -30,7 +30,10 @@ cv = Canvas(W, H, paper=NIGHT, seed=7, scale=SCALE)
 p = Painter(cv, seed=7)
 p.layer("mist")           # v3.2: a moving sheet of low mist that drifts the whole film
 p.layer("dawn")           # v4: the dawn is painted over the night sky at the end
+p.layer("dawnhills")      # the hills repainted at dawn, above the dawn sky: exact crests, the sun rises behind them
 p.layer("lines")          # the drawing, above the paint
+p.layer("threads")        # the threads of light from the heart, so they can dissolve without touching the drawing
+p.layer("heart")          # a moving sheet: the flame the boy carries home
 p.layer("maya")           # temptations: dissolve without touching anything else
 p.layer("fg")             # v4: foreground grass, a moving sheet in front of everything (parallax + wind)
 g = np.random.default_rng(3)
@@ -57,11 +60,13 @@ def ridge(base, amp, seed, n=6):
     for k in range(1, n + 1):
         y += amp / k ** 1.2 * np.sin(xs / W * math.pi * (k + rg.uniform(0, 1.5)) + rg.uniform(0, 6.28))
     return xs, base - amp * 0.6 - y
-with p.passage("hills", after="sky", gap=-1.2, hands=12, travel=9000):
-    for base, amp, col, sd in ((GY + 2, 58, (52, 40, 82), 21), (GY + 2, 30, (36, 28, 56), 22)):
+RIDGES = ((GY + 2, 58, 21), (GY + 2, 30, 22))
+NIGHT_HILLS, DAWN_HILLS = ((52, 40, 82), (36, 28, 56)), ((92, 62, 98), (60, 42, 70))
+def paint_hills(cols, bottom=4, inset=0.0):
+    for (base, amp, sd), col in zip(RIDGES, cols):
         xs, ys = ridge(base, amp, sd)
-        for row in np.arange(ys.min() + 1.5, base + 4, 3.0):          # horizontal strokes, row by row under the ridge line
-            inside = ys < row
+        for row in np.arange(ys.min() + 1.5, base + bottom, 3.0):     # horizontal strokes, row by row under the ridge line
+            inside = ys < row - inset                                  # inset = brush radius: the band stays under the crest
             edges = np.flatnonzero(np.diff(np.r_[0, inside.astype(int), 0]))
             for a, b in zip(edges[::2], edges[1::2]):
                 x0, x1 = xs[a], xs[min(b, len(xs) - 1)]
@@ -73,6 +78,8 @@ with p.passage("hills", after="sky", gap=-1.2, hands=12, travel=9000):
         for i0 in range(0, len(xs) - 1, 40):                         # v4: one soft pass along the crest hides the row ends
             seg = np.c_[xs[i0:i0 + 42], ys[i0:i0 + 42] + 2.4]
             p.stroke(seg, Round(3.0), Gouache(col, opacity=0.95, body=0.0), speed=2400, taper=(0.0, 0.0))
+with p.passage("hills", after="sky", gap=-1.2, hands=12, travel=9000):
+    paint_hills(NIGHT_HILLS)
 with p.passage("ground", after="hills", gap=-0.8, hands=14, travel=9000):
     for y in np.arange(GY - 2, H + 16, 8):
         for x0 in np.arange(-200, W, 300):
@@ -247,7 +254,8 @@ SUNX = 170
 xs_r, ys_r = ridge(GY + 2, 58, 21)
 with p.passage("dawn", start=60.2, hands=22, layer="dawn", travel=12000):
     for row in np.arange(-24, GY + 2, 9.0):
-        sky = ys_r > row                                         # only where the sky shows above the far hills
+        if row > GY - 12: continue                               # keep the big brush off the ground
+        sky = ys_r > row - 12                                    # reach past the ridge: the dawn hills above cover the overlap
         edges = np.flatnonzero(np.diff(np.r_[0, sky.astype(int), 0]))
         for a, b in zip(edges[::2], edges[1::2]):
             x0, x1 = xs_r[a], xs_r[min(b, len(xs_r) - 1)]
@@ -264,26 +272,45 @@ with p.passage("dawn", start=60.2, hands=22, layer="dawn", travel=12000):
     SUNY = float(np.interp(SUNX, xs_r, ys_r)) - 4                   # the sun's rim, just clearing the far hills
     p.stroke(circle(SUNX, SUNY, 7, math.pi, 2 * math.pi, 20), Round(5), Luminous((255, 214, 150), glow=0.5), at=64.0, dur=1.5)
     p.stroke(circle(SUNX, SUNY, 10), Mop(16), Light((255, 190, 120), intensity=0.03), at=64.6, dur=2.0)
+with p.passage("dawnhills", start=61.0, hands=16, layer="dawnhills", travel=12000):
+    paint_hills(DAWN_HILLS, bottom=-2, inset=2.6)                               # stop above the ground line: the ground stays as painted
 p.light(SUNX, GY - 20, (255, 190, 130), intensity=0.6, radius=260, t0=64.0, fade=3.5, ground=GY + 2, pool=0.08)
 
 # v4 story: he rises and walks home, toward the sunrise, carrying the flame
 p.fade(62.6, 0.9, rect=(BX - 42, GY - 122, BX + 82, GY + 6), layer="lines")
-p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), [(BX + 6, GY), (330, GY + 1), (190, GY + 2)],
-         62.9, 8.6, poses=12, cycle=1.2, palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(230, 150, 90), rim=(255, 200, 140)),
-         light=(-1.0, 0.15), box=(110, 200), seed=5, bob=1.4, fade=0.8)
+HOME, HT0, HDUR, HCYC, HBOB = [(BX + 6, GY), (330, GY + 1), (190, GY + 2)], 62.9, 8.6, 1.2, 1.4
+p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), HOME,
+         HT0, HDUR, poses=12, cycle=HCYC, palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(230, 150, 90), rim=(255, 200, 140)),
+         light=(-1.0, 0.15), box=(110, 200), seed=5, bob=HBOB, fade=0.8)
 
 # ------------------------------------------------------------------ 7. what does not die: a flame in the boy (47-56 s)
 HX, HY = BX + 6, 418
 with p.passage("atman", start=47.5, layer="lines"):
     p.stroke(C([(HX, HY + 8), (HX - 5, HY), (HX, HY - 13), (HX + 5, HY), (HX, HY + 8)], 8), Rigger(0.9), Luminous((255, 236, 190), glow=0.6), dur=1.2)
     p.stroke(circle(HX, HY, 26), Mop(26), Light((255, 214, 150), intensity=0.06), at=48.5, dur=1.6)
+with p.passage("threads", start=50.0, layer="threads"):
     for i in range(14):                 # threads of light rising from the heart to the disc
         a = -math.pi / 2 + (i - 6.5) * 0.11
         mid = (HX + (DX - HX) * 0.5 + 90 * math.sin(i * 1.7), HY - 120 - 14 * (i - 6.5) ** 1.0 * 1.6)
         end = (DX - 34 * math.cos((i - 6.5) * 0.2), DY + 34 * math.sin((i - 6.5) * 0.2))
         p.stroke(R.bezier((HX + 4, HY - 6), mid, end), Rigger(0.6),
                  Luminous((255, 230, 180), glow=0.05, opacity=0.6), at=50.0 + i * 0.12, dur=2.4, taper=(0.1, 0.4), end_p=0.2)
-p.twinkle(HX, HY - 2, (255, 230, 170), 6, 49.0, period=2.4, amp=0.4, strength=0.5)
+p.fade(62.4, 1.2, layer="threads")                                   # as he rises, the threads let go of the old place
+p.twinkle(HX, HY - 2, (255, 230, 170), 6, 49.0, period=2.4, amp=0.4, strength=0.5, t1=62.4, fade=0.8)
+# ... and the flame goes with him: a moving sheet that follows the walker frame by frame, at the height of his heart
+HUP = 66                                                              # standing figure (s=0.7): the heart, above the feet
+with p.passage("heart", start=HT0, layer="heart"):
+    hx, hy = HOME[0][0], HOME[0][1] - HUP
+    p.stroke(C([(hx, hy + 6), (hx - 3.5, hy), (hx, hy - 9), (hx + 3.5, hy), (hx, hy + 6)], 8), Rigger(0.8),
+             Luminous((255, 236, 190), glow=0.6), at=HT0 + 0.3, dur=0.6)
+    p.stroke(circle(hx, hy, 6), Mop(16), Light((255, 214, 150), intensity=0.05), at=HT0 + 0.5, dur=0.8)
+Pw = R.catmull(np.array(HOME, float), 24); dw = np.r_[0, np.cumsum(np.hypot(*np.diff(Pw, axis=0).T))]
+for fr in range(1, int(HDUR * 24) + 1):                               # the same arc-length walk and body bob as p.walker
+    tt = HT0 + fr / 24; u = min(1.0, fr / 24 / HDUR); s_ = u * dw[-1]
+    xw = np.interp(s_, dw, Pw[:, 0]); yw = np.interp(s_, dw, Pw[:, 1])
+    yw -= HBOB * abs(math.sin(((tt - HT0) / HCYC % 1.0) * 2 * math.pi))
+    p.move("heart", tt - 1 / 24, 1 / 24, dx=xw - HOME[0][0], dy=yw - HOME[0][1])
+p.opacity("heart", HT0 + HDUR - 0.8, 0.8, 0.0)                        # fades with the walker
 p.light(HX, HY, (255, 214, 150), intensity=0.5, radius=55, t0=48.5, t1=62.4, fade=1.0, flicker=0.08)
 
 # ------------------------------------------------------------------ type

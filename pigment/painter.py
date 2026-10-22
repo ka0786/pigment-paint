@@ -734,8 +734,9 @@ class Painter:
         elif reg is not None:
             y0, y1, x0, x1 = reg
             self._S[y0:y1, x0:x1] = (lit[y0:y1, x0:x1] + np.minimum(cv.Et[y0:y1, x0:x1], cap) * f32(0.8)) * self._vig[y0:y1, x0:x1]
-        S, Et = (self._S, cv.Et) if not self.motion else self._sprites(t, self._S, cv.Et, cap)
-        if self.walkers: S, Et = self._walkers(t, S, Et, S is not self._S, cap)
+        S, Et = self._S, cv.Et
+        if self.walkers: S, Et = self._walkers(t, S, Et, False, cap)        # walkers first: moving sheets (fg grass, carried lights) go over them
+        if self.motion: S, Et = self._sprites(t, S, Et, cap)
         if self.lights: S, Et = self._lights(t, S, Et, S is not self._S)
         if self.pools: S, Et = self._pools(t, S, Et, S is not self._S)
         if self.flocks: S, Et = self._flocks(t, S, Et, S is not self._S)
