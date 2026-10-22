@@ -11,7 +11,7 @@ paint that has been laid down so far.
   <img src="docs/demos/tara.gif" width="480" alt="Tara and the Little Light: a firefly guides a lost rabbit home">
 </p>
 
-> Private preview, version 0.3.5. Interfaces may still change.
+> Private preview, version 0.4.0. Interfaces may still change.
 
 ## What it does
 
@@ -24,7 +24,8 @@ paint that has been laid down so far.
   (Hertzmann 1998), big brushes blocking in and small ones only where detail lives.
 - **Tells stories.** Sheets that move, sway and dissolve, erasure over time, titles and per-word subtitles,
   drifting motes, glowing line trees that grow, modelled figures that sit, stand and walk, flocks of birds that
-  really beat their wings.
+  really beat their wings, lamps that light the paint and cast shadows, pools that reflect the scene, and
+  calligraphy written by brush from any font.
 - **Made for agents.** A JSON scene is plain text a language model can write; the agent is the director.
 
 | | | |
@@ -161,7 +162,10 @@ p.render("hello.mp4", dict(duration=9.0, fps=24, light=(-2.4, -1.5), elev=0.55))
 | `p.move(name, t0, dur, dx=, dy=, scale=, rot=)`, `p.sway(name, amp=, period=)` | move a whole sheet (it may keep painting while it moves) |
 | `p.fade(t0, dur, keep=, passage= / rect= / mask=)` | take paint and light away over time |
 | `p.text(text, x, y, t0, t1, size=, font=, glow=, per_word=, shade=)` | titles and subtitles over the painting (fonts in `pigment/fonts/`) |
-| `p.air(n, color, t0=, region=, vel=)`, `p.twinkle(x, y, color, radius, t0)` | drifting motes, fireflies, stars |
+| `p.air(n, color, t0=, region=, vel=)`, `p.twinkle(x, y, color, radius, t0, t1=)` | drifting motes, fireflies, stars (that can end) |
+| `p.light(x, y, color, intensity=, radius=, t0=, flicker=, casters=, ground=)` | a point light that warms the paint, rakes the impasto, pools on the ground and casts soft shadows of `casters` layers |
+| `p.pool(cx, cy, rx, ry, axis=, strength=, tint=, ripple=)` | still water that mirrors the scene above it, glow included, with slow ripples |
+| `calligraphy.glyph_strokes(text, font, size, x, y)` | any font turned into brush strokes in writing order (Devanagari headline last) |
 | `p.flock(path, t0, dur, n=, size=, style="light" or "ink")` | birds that fly a path and beat their wings |
 | `p.walker(make, path, t0, dur, poses=, cycle=)` | a painted walk cycle from `figures.standing` poses |
 | `trees.LineTree(...).paint(...)`, `figures.seated(...)`, `figures.standing(...)` | a glowing tree that grows; figures painted with form |
@@ -222,7 +226,7 @@ timeout accordingly for long or 2x scenes.
 | `scenes/photo_monalisa.json` | the *Mona Lisa*, painted from a public-domain scan at 2x |
 | `scenes/photo_tree.json` | an oil painting of a tree from a photo, with a signature |
 | `scores/tara_firefly.py` | *Tara and the Little Light*, a 53-second bedtime story |
-| `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad), a 68-second painted film |
+| `scores/nachiketa_intro.py`, `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad): a 12-second brush-written intro and the 68-second film; `scripts/nachiketa_film.sh` renders both and crossfades them |
 | `scores/*_test.py` | ribbons, figures, poses, birds, walk cycles, trees, painter checks, and `agent_test.py` for the CLI and MCP server |
 
 ## Performance

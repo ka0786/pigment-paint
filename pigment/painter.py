@@ -187,7 +187,7 @@ class Painter:
         self.cv = canvas; self.rng = np.random.default_rng(seed)
         self.strokes, self.ends, self.starts = [], {}, {}
         self._cur = None; self.twinkles = []; self.log = []; self.texts = []; self.motes = []
-        self.groups = {}; self.fades = []; self.op_keys = {}; self._layer = None; self.motion = {}; self.flocks = []; self.walkers = []
+        self.groups = {}; self.fades = []; self.op_keys = {}; self._layer = None; self.motion = {}; self.flocks = []; self.walkers = []; self.lights = []; self.pools = []; self._tw_end = {}
 
     def layer(self, name, opacity=1.0):
         """add a sheet on top of the stack. Paint into it with passage(..., layer=name) or stroke(layer=name);
@@ -241,9 +241,11 @@ class Painter:
         self.groups[name] = [s for s, _ in items]
         self.log.append((name, round(t0, 2), round(self.ends[name], 2), len(items)))
 
-    def twinkle(self, x, y, color, radius, t0, period=3.0, amp=0.5, strength=1.0):
-        self.twinkles.append((x, y, np.array(color, f32) / 255, radius, t0, period, amp, strength,      # logical coords
+    def twinkle(self, x, y, color, radius, t0, period=3.0, amp=0.5, strength=1.0, t1=None, fade=0.6):
+        """a point light that breathes (logical coords). t1 (v4) ends it, dimming over `fade` seconds."""
+        self.twinkles.append((x, y, np.array(color, f32) / 255, radius, t0, period, amp, strength,
                               self.rng.uniform(0, 6.28)))
+        if t1 is not None: self._tw_end[len(self.twinkles) - 1] = (t1, fade)
 
 
     # ------------------------------------------------------------ subtraction
@@ -565,6 +567,110 @@ class Painter:
             Et[sl] = Et[sl] * (1 - a) + ee
         return S, Et
 
+    # ------------------------------------------------------------ v4: point lights that act on the paint
+    def light(self, x, y, color, intensity=1.0, radius=160.0, t0=0.0, t1=1e9, fade=1.0, flicker=0.0,
+              casters=None, ground=None, shadow=0.75, rake=0.6, pool=0.05, seed=None):
+        """a point light (logical x, y) that warms the paint around it (falloff radius), rakes the impasto
+        (lit side of each ridge brightens, far side darkens), lays a soft pool of light on the ground, and
+        casts soft shadows of `casters` (layer names) along the ground line `ground` (logical y), away from it.
+        flicker in 0..1 animates the intensity like a flame."""
+        g = np.random.default_rng(seed if seed is not None else int(self.rng.integers(1e9)))
+        self.lights.append(dict(x=x, y=y, col=np.array(color, f32) / 255, I=intensity, r=radius, t0=t0, t1=t1, fade=fade,
+                                fl=flicker, casters=casters or [], gy=ground, sh=shadow, rake=rake, pool=pool,
+                                ph=g.uniform(0, 100, 3), cache=None))
+
+    def _light_static(self, Lt):
+        """per-light fields that only change when paint does: falloff, raking term, shadow map"""
+        cv = self.cv; sc = cv.s
+        R = Lt["r"] * sc * 2.6
+        X0, X1 = max(0, int(Lt["x"] * sc - R)), min(cv.W, int(Lt["x"] * sc + R))
+        Y0, Y1 = max(0, int(Lt["y"] * sc - R)), min(cv.H, int(Lt["y"] * sc + R))
+        yy, xx = np.mgrid[Y0:Y1, X0:X1].astype(f32)
+        dx, dy = xx - Lt["x"] * sc, yy - Lt["y"] * sc
+        d = np.sqrt(dx * dx + dy * dy) + 1e-3
+        r = Lt["r"] * sc
+        fall = (1.0 / (1.0 + (d / r) ** 2)) * np.clip(1.25 - d / R, 0, 1)        # inverse-square-ish, cut off smoothly
+        # raking: the light's direction against the slope of the impasto (base sheet height)
+        Hb = cv.Hs[0][Y0:Y1, X0:X1]
+        gx = cv2.Sobel(Hb, cv2.CV_32F, 1, 0, ksize=3); gy_ = cv2.Sobel(Hb, cv2.CV_32F, 0, 1, ksize=3)
+        sl = np.percentile(np.abs(gx), 99) + 1e-6
+        rake = np.clip(-(gx * dx + gy_ * dy) / d / sl, -1, 1)
+        shadow = np.zeros_like(fall)
+        if Lt["casters"] and Lt["gy"] is not None:
+            gyp = Lt["gy"] * sc
+            for name in Lt["casters"]:
+                i = cv.names().index(name)
+                A = cv.As[i][Y0:Y1, X0:X1].copy()
+                A[int(max(0, gyp - Y0)):] = 0                        # only what stands above the ground casts
+                # throw it away from the light along the ground: x' = x + k(x-lx)/(..) * h, y' = gy + 0.22 h
+                cx = float((A.sum(0) * np.arange(X0, X1)).sum() / max(1e-3, A.sum()))
+                sx = float(np.clip((cx - Lt["x"] * sc) / max(30.0, abs(cx - Lt["x"] * sc)), -1, 1)) * 1.6
+                lyp = gyp - Y0
+                M = np.array([[1, -sx, sx * lyp], [0, -0.16, lyp * 1.16]], np.float32)   # h = lyp - y
+                S_ = cv2.warpAffine(A, M, (X1 - X0, Y1 - Y0), flags=cv2.INTER_LINEAR, borderValue=0)
+                S_[:int(max(0, lyp - 2))] = 0
+                shadow = np.maximum(shadow, cv2.GaussianBlur(S_, (0, 0), 9 * sc))
+            shadow = np.clip(shadow * 1.3, 0, 1)
+        Lt["cache"] = dict(box=(Y0, Y1, X0, X1), fall=fall[..., None], rake=rake[..., None], shadow=shadow[..., None],
+                           pool=(fall * np.clip((yy - (Lt["gy"] or 0) * sc) / (8 * sc), 0, 1))[..., None] if Lt["gy"] is not None else fall[..., None] * 0,
+                           ver=cv.ver if hasattr(cv, "ver") else 0, t=None)
+
+    def _lights(self, t, S, Et, copied):
+        cv = self.cv
+        for Lt in self.lights:
+            if not (Lt["t0"] <= t <= Lt["t1"] + Lt["fade"]): continue
+            env = min(1.0, (t - Lt["t0"]) / Lt["fade"]) * (1.0 if t <= Lt["t1"] else max(0.0, 1 - (t - Lt["t1"]) / Lt["fade"]))
+            c = Lt["cache"]
+            if c is None or (c["t"] is not None and t - c["t"] > 2.0 and t < Lt["t0"] + 30):  # refresh while paint is still arriving
+                self._light_static(Lt); c = Lt["cache"]; c["t"] = t
+            if c["t"] is None: c["t"] = t
+            ph = Lt["ph"]
+            fl = 1.0 + Lt["fl"] * (0.55 * math.sin(t * 7.3 + ph[0]) + 0.3 * math.sin(t * 13.1 + ph[1]) + 0.15 * math.sin(t * 23.7 + ph[2]))
+            k = f32(Lt["I"] * env * fl)
+            Y0, Y1, X0, X1 = c["box"]; sl = (slice(Y0, Y1), slice(X0, X1))
+            if not copied: S, Et = S.copy(), Et.copy(); copied = True
+            sh = 1 - c["shadow"] * f32(Lt["sh"])
+            base = S[sl]
+            lit = base * (1 + c["fall"] * k * Lt["col"] * (1.6 + f32(Lt["rake"]) * c["rake"])) * sh
+            lit += c["pool"] * k * f32(Lt["pool"]) * Lt["col"] * sh * self._vig[sl]
+            S[sl] = lit
+        return S, Et
+
+    # ------------------------------------------------------------ v4: still water that mirrors the scene
+    def pool(self, cx, cy, rx, ry, axis=None, strength=0.6, tint=(150, 160, 210), ripple=1.6, t0=0.0, fade=2.0, seed=None):
+        """an elliptical pool (logical) that reflects what is above `axis` (default: its top edge), with soft
+        edges, darkened and tinted, and slow ripples. The reflection includes glow, so lights bloom in it."""
+        self.pools.append(dict(cx=cx, cy=cy, rx=rx, ry=ry, axis=axis if axis is not None else cy - ry, k=strength,
+                               tint=np.array(tint, f32) / 255, rip=ripple, t0=t0, fade=fade, cache=None))
+
+    def _pools(self, t, S, Et, copied):
+        cv = self.cv; sc = cv.s
+        for P in self.pools:
+            if t < P["t0"]: continue
+            env = f32(min(1.0, (t - P["t0"]) / P["fade"]))
+            if P["cache"] is None:
+                X0, X1 = max(0, int((P["cx"] - P["rx"]) * sc)), min(cv.W, int((P["cx"] + P["rx"]) * sc))
+                Y0, Y1 = max(0, int((P["cy"] - P["ry"]) * sc)), min(cv.H, int((P["cy"] + P["ry"]) * sc))
+                yy, xx = np.mgrid[Y0:Y1, X0:X1].astype(f32)
+                e = ((xx / sc - P["cx"]) / P["rx"]) ** 2 + ((yy / sc - P["cy"]) / P["ry"]) ** 2
+                m = np.clip((1 - e) * 4, 0, 1) ** 1.5
+                P["cache"] = dict(box=(Y0, Y1, X0, X1), m=m[..., None].astype(f32), xx=xx, yy=yy)
+            c = P["cache"]; Y0, Y1, X0, X1 = c["box"]; xx, yy = c["xx"], c["yy"]
+            ax = P["axis"] * sc
+            # mirrored source row, rippled: horizontal wobble grows with distance from the axis
+            dist = (yy - ax)
+            wob = P["rip"] * sc * (np.sin(yy / (3.2 * sc) + t * 1.7) * 0.6 + np.sin(yy / (1.3 * sc) - t * 2.9) * 0.4) * (0.3 + dist / (P["ry"] * 2 * sc))
+            mx = (xx + wob).astype(np.float32); my = np.clip(2 * ax - yy, 0, cv.H - 1).astype(np.float32)
+            if not copied: S, Et = S.copy(), Et.copy(); copied = True
+            rS = cv2.remap(S, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            rE = cv2.remap(Et, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            fres = (1.0 - 0.45 * np.clip(dist / (P["ry"] * 2 * sc), 0, 1))[..., None]   # fainter far from the axis
+            a = c["m"] * f32(P["k"]) * env
+            sl = (slice(Y0, Y1), slice(X0, X1))
+            S[sl] = S[sl] * (1 - a) + rS * P["tint"] * a * fres * 0.9
+            Et[sl] = Et[sl] * (1 - a * 0.5) + rE * a * f32(0.6)
+        return S, Et
+
     def _air(self, e4, t):
         h4, w4 = e4.shape[:2]
         for m in self.motes:
@@ -629,6 +735,8 @@ class Painter:
             self._S[y0:y1, x0:x1] = (lit[y0:y1, x0:x1] + np.minimum(cv.Et[y0:y1, x0:x1], cap) * f32(0.8)) * self._vig[y0:y1, x0:x1]
         S, Et = (self._S, cv.Et) if not self.motion else self._sprites(t, self._S, cv.Et, cap)
         if self.walkers: S, Et = self._walkers(t, S, Et, S is not self._S, cap)
+        if self.lights: S, Et = self._lights(t, S, Et, S is not self._S)
+        if self.pools: S, Et = self._pools(t, S, Et, S is not self._S)
         if self.flocks: S, Et = self._flocks(t, S, Et, S is not self._S)
         # HDR bloom: a mip pyramid of the emitted light, each level softly blurred, summed back up
         lv = np.minimum(cv2.resize(Et, (W // 2, H // 2), interpolation=cv2.INTER_AREA), cap)
@@ -644,9 +752,12 @@ class Painter:
             acc = b if acc is None else b + cv2.resize(acc, (b.shape[1], b.shape[0]), interpolation=cv2.INTER_LINEAR)
         # twinkles + drifting motes: point lights, bloomed on the logical quarter grid as before
         e4 = np.zeros((lh // 4, lw // 4, 3), f32)
-        for x, y, col, r, t0, per, amp, s, ph in self.twinkles:
+        for ti, (x, y, col, r, t0, per, amp, s, ph) in enumerate(self.twinkles):
             if t < t0: continue
             k = s * min(1, (t - t0) / 0.8) * (1 - amp + amp * (0.5 + 0.5 * math.sin((t - t0) * 6.28 / per + ph)))
+            if ti in self._tw_end:
+                t1, fd = self._tw_end[ti]
+                if t > t1: k *= max(0.0, 1 - (t - t1) / fd)
             xi, yi = int(x / 4), int(y / 4)
             if 0 <= xi < e4.shape[1] and 0 <= yi < e4.shape[0]:
                 e4[yi, xi] += col * k * (r * r / 6)

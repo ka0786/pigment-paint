@@ -52,3 +52,24 @@
   the foot lifts and its toes drop.
 - `p.walker` drives it: the swinging leg flexes (peak just after toe-off), the planted leg stays straight;
   make() may take a 4th argument (knees) and old 3-argument makers still work. Default film uses 12 poses.
+
+# v4 (parts 1-4 of the v4 plan)
+- **Introduction** `scores/nachiketa_intro.py` (12 s): a gold drop falls (on its own `fx` sheet, so its fade
+  never touches the bloom), splashes, blooms into a rose-to-night dusk; the title कठोपनिषद् is written by brush
+  in stroke order with the headline last; a diya is lit, its spark rises to become the first star, the page
+  clears to night. `v4/build.sh` renders intro + film and crossfades them at the star.
+- **Calligraphy from any font** `pigment/calligraphy.py`: `glyph_strokes(text, font, size, x, y)` renders the
+  glyph at 4x, thins it (Zhang-Suen, numba), traces the skeleton into strokes, takes each stroke's width from the
+  distance transform, and orders them as a hand writes (left to right, Devanagari headline last).
+- **Point lights** `p.light(x, y, color, intensity, radius, t0, flicker, casters=[layers], ground=y, shadow, rake, pool)`:
+  warms the paint with an inverse-square falloff, rakes the impasto (lit side of each ridge brightens), lays a
+  pool of light on the ground, casts soft shadows of the caster layers along the ground away from the light,
+  flickers like a flame. The lamp, Yama's disc and the heart-flame are now lights.
+- **Reflections** `p.pool(cx, cy, rx, ry, axis, strength, tint, ripple)`: still water that mirrors everything
+  above its axis (glow included, so lights bloom in it), soft-edged, tinted, slowly rippling.
+- **Depth camera**: slow push-in (spec `camera`), with the foreground grass on a moving sheet that scales and
+  drifts faster than the scene (parallax) and sways in the wind.
+- **Fuller frame**: two ridges of distant hills in air-coloured paint, foreground grass and seed heads,
+  stones, and the pool before Death's door.
+- `p.twinkle(..., t1=, fade=)` can now end.
+- Known limit: a moving sheet composites above all static sheets, so the mist is static again.

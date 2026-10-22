@@ -31,6 +31,7 @@ p = Painter(cv, seed=7)
 p.layer("mist")           # v3.2: a moving sheet of low mist that drifts the whole film
 p.layer("lines")          # the drawing, above the paint
 p.layer("maya")           # temptations: dissolve without touching anything else
+p.layer("fg")             # v4: foreground grass, a moving sheet in front of everything (parallax + wind)
 g = np.random.default_rng(3)
 
 # ------------------------------------------------------------------ 1. the night is painted (0-5 s)
@@ -49,7 +50,26 @@ with p.passage("sky", start=0.0, hands=18, travel=9000):
                 x = x0 + g.uniform(-80, 80); L = g.uniform(300, 480); a = g.normal(0, 0.03)
                 p.stroke(R.bezier((x, yy), (x + L / 2, yy + g.uniform(-10, 10)), (x + L * math.cos(a), yy + L * math.sin(a)), 18),
                          Mop(g.uniform(20, 30)), Gouache(col, opacity=0.4, body=0.0), speed=2600, drybrush=0.0, taper=(0.15, 0.25), wobble=1.5)
-with p.passage("ground", after="sky", gap=-0.6, hands=14, travel=9000):
+# v4: two ridges of distant hills, in air-coloured paint (atmospheric depth), between sky and ground
+def ridge(base, amp, seed, n=6):
+    rg = np.random.default_rng(seed); xs = np.linspace(-40, W + 40, 400); y = np.zeros_like(xs)
+    for k in range(1, n + 1):
+        y += amp / k ** 1.2 * np.sin(xs / W * math.pi * (k + rg.uniform(0, 1.5)) + rg.uniform(0, 6.28))
+    return xs, base - amp * 0.6 - y
+with p.passage("hills", after="sky", gap=-1.2, hands=12, travel=9000):
+    for base, amp, col, sd in ((GY + 2, 58, (52, 40, 82), 21), (GY + 2, 30, (36, 28, 56), 22)):
+        xs, ys = ridge(base, amp, sd)
+        for row in np.arange(ys.min() + 1.5, base + 4, 3.0):          # horizontal strokes, row by row under the ridge line
+            inside = ys < row
+            edges = np.flatnonzero(np.diff(np.r_[0, inside.astype(int), 0]))
+            for a, b in zip(edges[::2], edges[1::2]):
+                x0, x1 = xs[a], xs[min(b, len(xs) - 1)]
+                if x1 - x0 < 3: continue
+                k = (row - ys.min()) / max(1, base - ys.min())
+                c = tuple(int(v * (1.0 - 0.12 * k) + g.uniform(-1.5, 1.5)) for v in col)
+                p.stroke([(x0 + 1, row), (x1 - 1, row + g.uniform(-0.6, 0.6))], Flat(2.6), Gouache(c, opacity=0.9, body=0.0),
+                         speed=2400, taper=(0.0, 0.0))
+with p.passage("ground", after="hills", gap=-0.8, hands=14, travel=9000):
     for y in np.arange(GY - 2, H + 16, 8):
         for x0 in np.arange(-200, W, 300):
             yy = y + g.uniform(-3, 3); k = min(1.0, max(0.0, (yy - GY) / (H - GY)))
@@ -170,12 +190,42 @@ with p.passage("mist", start=4.0, hands=6, layer="mist"):
         y = GY - 70 + g.uniform(0, 78); L = g.uniform(260, 520); x = g.uniform(60, W - 30 - L)   # never touches the right edge, so drifting reveals none
         p.stroke(R.bezier((x, y), (x + L / 2, y + g.uniform(-6, 6)), (x + L, y + g.uniform(-4, 4)), 16),
                  Mop(g.uniform(14, 26)), Gouache((92, 74, 124), opacity=0.10, body=0.0), speed=900, taper=(0.3, 0.3), wobble=1.0)
-p.move("mist", 4.0, 64.0, dx=-90)
+# v4: mist is static again: a moving sheet composites above the drawing, and it veiled the boy
 
 # v3.3: flocks, redrawn every frame so the wings really beat
 p.flock([(-40, 150), (300, 112), (700, 128), (1340, 90)], 6.0, 16.0, n=4, size=7, strength=0.45, spread=30, seed=11)   # dusk, faint and far
 p.flock([(GX - 10, DY - 20), (1000, 250), (1150, 150), (1360, 60)], 49.0, 9.0, n=3, size=8, strength=0.9, seed=12)     # out of Death's door
 p.flock([(BX + 10, GY - 80), (560, 230), (820, 120), (1340, -20)], 61.5, 7.5, n=7, size=9, strength=1.1, lag=0.25, seed=13)  # "arise, awake"
+
+# ------------------------------------------------------------------ v4: the fuller frame and real light
+# foreground grass + reeds, dark against the ground, on a moving sheet that sways in the wind and drifts for parallax
+with p.passage("fg", start=8.5, hands=10, layer="fg", travel=4000):
+    for _ in range(330):
+        side = g.random()
+        x = g.uniform(-30, 300) if side < 0.45 else (g.uniform(1000, W + 30) if side < 0.9 else g.uniform(300, 1000))
+        far = x > 300 and x < 1000
+        h = g.uniform(14, 40) if far else g.uniform(40, 150) * (1.0 if (x < 140 or x > 1140) else 0.7)
+        y0 = H + 6; lean = g.normal(0.25, 0.25) * h
+        p.stroke(R.bezier((x, y0), (x + lean * 0.3, y0 - h * 0.6), (x + lean, y0 - h), 10), Rigger(g.uniform(0.9, 1.8)),
+                 Gouache((int(30 + g.uniform(0, 14)), int(25 + g.uniform(0, 10)), int(44 + g.uniform(0, 14))), opacity=0.95, body=0.05),
+                 speed=900, taper=(0.0, 0.9), wobble=0.4)
+    for _ in range(26):                       # a few seed heads catching the sky
+        x = g.uniform(-10, 260) if g.random() < 0.5 else g.uniform(1030, W + 10); h = g.uniform(70, 125); y = H + 6 - h
+        p.stroke(C([(x - 1, y + 4), (x, y - 3), (x + 1.5, y - 9)], 6), Rigger(1.8), Gouache((78, 64, 96), opacity=0.85, body=0.1), speed=200, taper=(0.3, 0.6))
+p.move("fg", 0.0, 0.05, scale=1.025, pivot=(W / 2, H))
+p.move("fg", 0.1, 67.0, scale=1.075, dx=-18)
+p.sway("fg", amp=(2.5, 0.6), period=7.5, rot=0.003, t0=9.0)
+
+# stones and a still pool before the door: it mirrors the gate, the disc and the threads of light
+with p.passage("stones", start=9.0, hands=3):
+    for sx, sy, sr in ((700, 540, 9), (735, 548, 6), (1100, 552, 11), (1135, 545, 6), (618, 512, 5)):
+        p.stroke(circle(sx, sy, sr * 0.5, n=20), Round(sr * 0.75), Oil((26, 20, 26), body=0.8), speed=200)
+        p.stroke(circle(sx, sy - sr * 0.3, sr * 0.5, -2.8, -0.4, 10), Round(1.0), Oil((80, 66, 92), body=0.6), speed=120)
+p.pool(GX, GY + 64, 165, 30, axis=GY + 18, strength=0.62, tint=(150, 150, 205), ripple=1.4, t0=9.5, fade=3.0)
+
+# the lamp, Death's disc and the flame are real lights: they warm the paint, rake the impasto, cast shadows
+p.light(LX, LY - 16, EMBER, intensity=0.9, radius=70, t0=BOY_END + 0.6, fade=1.2, flicker=0.3, casters=["lines"], ground=GY + 2, pool=0.10)
+p.light(DX, DY, (196, 180, 255), intensity=0.7, radius=120, t0=32.0, fade=2.0, casters=["lines"], ground=GY + 18, pool=0.06, shadow=0.5)
 
 # ------------------------------------------------------------------ 7. what does not die: a flame in the boy (47-56 s)
 HX, HY = BX + 6, 418
@@ -189,6 +239,7 @@ with p.passage("atman", start=47.5, layer="lines"):
         p.stroke(R.bezier((HX + 4, HY - 6), mid, end), Rigger(0.6),
                  Luminous((255, 230, 180), glow=0.05, opacity=0.6), at=50.0 + i * 0.12, dur=2.4, taper=(0.1, 0.4), end_p=0.2)
 p.twinkle(HX, HY - 2, (255, 230, 170), 6, 49.0, period=2.4, amp=0.4, strength=0.5)
+p.light(HX, HY, (255, 214, 150), intensity=0.5, radius=55, t0=48.5, fade=1.6, flicker=0.08)
 
 # ------------------------------------------------------------------ type
 def title(dev, latin, eng, x, y, t0, t1):
@@ -211,7 +262,7 @@ line("The Self is not born. It does not die.", 50.6, 57.5)
 p.text("उत्तिष्ठत जाग्रत", 330, 118, 58.5, 67.5, size=34, font=DEV, color=GOLD, glow=0.5, fade=1.2, shade=0.6)
 p.text("ARISE. AWAKE.", 330, 160, 59.2, 67.5, size=24, font="Cormorant.ttf", color=(245, 238, 222), tracking=8, glow=0.2, fade=1.2, shade=0.6)
 
-spec = dict(duration=68.0, fps=24, light=(-2.4, -1.5), elev=0.55, glow_cap=6.0, encode=os.environ.get("ENC", "delivery"))
+spec = dict(duration=68.0, fps=24, light=(-2.4, -1.5), elev=0.55, glow_cap=6.0, camera=((1.0, 0.5, 0.5), (1.075, 0.56, 0.56)), encode=os.environ.get("ENC", "delivery"))
 for r in p.log: print(r)
 print("strokes", len(p.strokes), "scale", SCALE)
 out = sys.argv[1]
