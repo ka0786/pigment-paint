@@ -12,7 +12,7 @@ from scipy.io import wavfile
 
 SR = 48000
 TOTAL = float(sys.argv[2]) if len(sys.argv) > 2 else 83.0
-M = 11.0                                   # main film offset
+M = float(sys.argv[3]) if len(sys.argv) > 3 else 11.0   # where main-film t=0 falls on the final clock
 N = int(TOTAL * SR)
 rng = np.random.default_rng(11)
 L = np.zeros(N); R = np.zeros(N)

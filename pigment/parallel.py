@@ -21,9 +21,16 @@ def render_parallel(score, out, workers=2, threads=None, extra_args=()):
         log = open(os.path.join(tmp, f"part{k}.log"), "w")
         procs.append((subprocess.Popen([sys.executable, score, part, *extra_args], env=env, stdout=log, stderr=subprocess.STDOUT), part, log))
     bad = []
-    for pr, part, log in procs:
+    for k, (pr, part, log) in enumerate(procs):
         pr.wait(); log.close()
-        if pr.returncode != 0 or not os.path.exists(part): bad.append(part)
+        if pr.returncode != 0 or not os.path.exists(part): bad.append(k)
+    for k in list(bad):            # v4.2: a chunk killed for memory is re-run alone, with every thread
+        part = procs[k][1]
+        env = dict(os.environ, PIGMENT_CHUNK=f"{k}/{workers}")
+        with open(os.path.join(tmp, f"part{k}_retry.log"), "w") as log:
+            r = subprocess.run([sys.executable, score, part, *extra_args], env=env, stdout=log, stderr=subprocess.STDOUT)
+        if r.returncode == 0 and os.path.exists(part): bad.remove(k)
+    bad = [procs[k][1] for k in bad]
     if bad:
         raise RuntimeError("chunk failed: " + ", ".join(bad) + " (logs in " + tmp + ")")
     lst = os.path.join(tmp, "list.txt")

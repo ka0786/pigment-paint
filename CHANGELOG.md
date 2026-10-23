@@ -93,3 +93,12 @@
   breathing wind, temple bells on the cues (drop, diya, star, door, Yama, three boons, "keep them", the flame,
   "arise", the sun), a water drop, a synthetic room. All synthesised, no samples, mixed into the MP4 as AAC.
 - Hills: one soft pass along each crest hides the row ends.
+
+## v4.2 (2026-10-23)
+- Depth-ordered moving sheets: Painter._occluder masks a moving sheet by the coverage (A, and emitted light) of the static sheets above it, so the mist drifts *behind* the boy, gate and lamps. Cached per box and refreshed at most every 6 frames (cheap; an every-frame refresh doubled render time).
+- Mist drifts again (move + sway on "mist").
+- Intro bloom: no concentric rings. Continuous-radius spiral strokes plus radial sweeps.
+- Title calligraphy: traced fragments are chained and drawn untapered, so the strokes no longer bead.
+- Build: the main film's first 2 s are trimmed (the trim filter, not -ss, because xfade needs a known frame rate), so the crossfade lands on finished sky. The final film is 81 s. Sound offset is an argument to nachiketa_sound.py.
+- parallel.py retries an OOM-killed chunk alone.
+- Render: half the main film takes 386-666 s alone. Prefer sequential chunks on 8 GB.

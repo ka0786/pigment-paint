@@ -348,7 +348,8 @@ class Painter:
         cv = self.cv; sc = cv.s
         lx, ly, lz, key = cv._lgt
         S2, E2 = None, None
-        for L in cv.layers:
+        self._occ_frame = getattr(self, "_occ_frame", 0) + 1
+        for li, L in enumerate(cv.layers):
             if not L.moving or L.op <= 1e-4: continue
             sp = L.sprite(lx, ly, lz, key)
             if sp is None: continue
@@ -375,9 +376,32 @@ class Painter:
             if S2 is None: S2, E2 = S.copy(), Et.copy()
             vg = self._vig[Y0:Y1, X0:X1]
             sl = (slice(Y0, Y1), slice(X0, X1))
+            # v4.2 depth order: a moving sheet slides *between* the static sheets. Paint on the static sheets
+            # above it (opaque cover, or emitted light) occludes it, so mist drifts behind the boy, not over him.
+            occ = self._occluder(li, Y0, Y1, X0, X1)
+            if occ is not None: a = a * (1 - occ)[..., None]; e = e * (1 - occ)[..., None]; rgb = rgb * (1 - occ)[..., None]
             S2[sl] = S2[sl] * (1 - a) + (rgb * f32(L.op) + np.minimum(e, cap) * f32(0.8)) * vg
             E2[sl] = E2[sl] * (1 - a) + e
         return (S, Et) if S2 is None else (S2, E2)
+
+    def _occluder(self, li, Y0, Y1, X0, X1):
+        """coverage (0..1) of the static sheets above sheet li over a box; cached until paint changes"""
+        cv = self.cv
+        above = [k for k in range(li + 1, len(cv.layers)) if not cv.layers[k].moving and cv.layers[k].op > 1e-4]
+        if not above: return None
+        ck = getattr(self, "_occ_cache", {}); self._occ_cache = ck
+        key = (li, Y0, Y1, X0, X1, tuple(round(cv.layers[k].op, 3) for k in above))
+        ver = getattr(cv, "_occ_ver", 0)
+        hit = ck.get(key)
+        if hit is not None and (hit[0] == ver or getattr(self, "_occ_frame", 0) - hit[2] < 6): return hit[1]   # refresh at most every 6 frames
+        m = np.zeros((Y1 - Y0, X1 - X0), f32)
+        for k in above:
+            op = f32(cv.layers[k].op)
+            a = cv.As[k][Y0:Y1, X0:X1]; e = cv.Es[k][Y0:Y1, X0:X1].max(-1) if cv.Es[k].ndim == 3 else cv.Es[k][Y0:Y1, X0:X1]
+            m = np.maximum(m, np.clip(np.maximum(a, e * f32(3.0)) * op, 0, 1))
+        if len(ck) > 64: ck.clear()
+        ck[key] = (ver, m, getattr(self, "_occ_frame", 0))
+        return m
 
     # ------------------------------------------------------------ typography + living air
     def text(self, text, x, y, t0, t1, size=30, font="EBGaramond-Italic.ttf", color=(240, 236, 225), anchor="mm",
@@ -506,7 +530,7 @@ class Painter:
 
     # ------------------------------------------------------------ walkers: a painted walk cycle
     def walker(self, make, path, t0, dur, poses=8, cycle=1.1, light=(1.0, 0.1), palette=None, box=(110, 200),
-               fade=1.0, bob=2.0, seed=0, elev=0.55, light_angle=-2.2, opacity=1.0):
+               fade=1.0, bob=2.0, seed=0, elev=0.55, light_angle=-2.2, opacity=1.0, extra=None):
         """a figure that walks a path (logical points). make(step, arm, facing) -> Figure standing on (box_w/2, box_h-6)
         of a box x box logical sheet. Each of `poses` phases of the stride is painted once, with full form, on its
         own small canvas; the frames then play in step while the figure travels (hand-painted animation)."""
@@ -531,6 +555,8 @@ class Painter:
             args = (math.sin(ph), -0.8 * math.sin(ph), facing) + (((kn, kf),) if knees else ())
             fig = make(*args)                                   # errors inside make() surface instead of being swallowed
             fig.paint(sp, 0.0, light=(light[0] * facing, light[1]), palette=palette, layer="w", seed=seed, hands=24)
+            if extra is not None:                               # things the figure carries, painted last, in front of the body
+                with sp.passage("extra", start=1e5, layer="w"): extra(sp, facing)
             for st in sorted(sp.strokes, key=lambda z: z.t0): st.paint(sub, 1e9)
             sub.composite(light_angle, elev)
             L = sub.layers[-1]; spr = L.sprite(*sub._lgt)
@@ -734,9 +760,8 @@ class Painter:
         elif reg is not None:
             y0, y1, x0, x1 = reg
             self._S[y0:y1, x0:x1] = (lit[y0:y1, x0:x1] + np.minimum(cv.Et[y0:y1, x0:x1], cap) * f32(0.8)) * self._vig[y0:y1, x0:x1]
-        S, Et = self._S, cv.Et
-        if self.walkers: S, Et = self._walkers(t, S, Et, False, cap)        # walkers first: moving sheets (fg grass, carried lights) go over them
-        if self.motion: S, Et = self._sprites(t, S, Et, cap)
+        S, Et = (self._S, cv.Et) if not self.motion else self._sprites(t, self._S, cv.Et, cap)
+        if self.walkers: S, Et = self._walkers(t, S, Et, S is not self._S, cap)
         if self.lights: S, Et = self._lights(t, S, Et, S is not self._S)
         if self.pools: S, Et = self._pools(t, S, Et, S is not self._S)
         if self.flocks: S, Et = self._flocks(t, S, Et, S is not self._S)

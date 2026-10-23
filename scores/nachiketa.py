@@ -33,7 +33,6 @@ p.layer("dawn")           # v4: the dawn is painted over the night sky at the en
 p.layer("dawnhills")      # the hills repainted at dawn, above the dawn sky: exact crests, the sun rises behind them
 p.layer("lines")          # the drawing, above the paint
 p.layer("threads")        # the threads of light from the heart, so they can dissolve without touching the drawing
-p.layer("heart")          # a moving sheet: the flame the boy carries home
 p.layer("maya")           # temptations: dissolve without touching anything else
 p.layer("fg")             # v4: foreground grass, a moving sheet in front of everything (parallax + wind)
 g = np.random.default_rng(3)
@@ -202,7 +201,10 @@ with p.passage("mist", start=4.0, hands=6, layer="mist"):
         y = GY - 70 + g.uniform(0, 78); L = g.uniform(260, 520); x = g.uniform(60, W - 30 - L)   # never touches the right edge, so drifting reveals none
         p.stroke(R.bezier((x, y), (x + L / 2, y + g.uniform(-6, 6)), (x + L, y + g.uniform(-4, 4)), 16),
                  Mop(g.uniform(14, 26)), Gouache((92, 74, 124), opacity=0.10, body=0.0), speed=900, taper=(0.3, 0.3), wobble=1.0)
-# v4: mist is static again: a moving sheet composites above the drawing, and it veiled the boy
+# v4.2: the mist drifts again. Moving sheets now slide between the static ones: whatever is painted above
+# the mist sheet (the boy, the gate, the lamps) hides it, so it passes behind them
+p.move("mist", 4.0, 66.0, dx=-46, dy=0)
+p.sway("mist", amp=(5, 1.5), period=11.0, rot=0.0, t0=4.0)
 
 # v3.3: flocks, redrawn every frame so the wings really beat
 p.flock([(-40, 150), (300, 112), (700, 128), (1340, 90)], 6.0, 16.0, n=4, size=7, strength=0.45, spread=30, seed=11)   # dusk, faint and far
@@ -273,15 +275,18 @@ with p.passage("dawn", start=60.2, hands=22, layer="dawn", travel=12000):
     p.stroke(circle(SUNX, SUNY, 7, math.pi, 2 * math.pi, 20), Round(5), Luminous((255, 214, 150), glow=0.5), at=64.0, dur=1.5)
     p.stroke(circle(SUNX, SUNY, 10), Mop(16), Light((255, 190, 120), intensity=0.03), at=64.6, dur=2.0)
 with p.passage("dawnhills", start=61.0, hands=16, layer="dawnhills", travel=12000):
-    paint_hills(DAWN_HILLS, bottom=-2, inset=2.6)                               # stop above the ground line: the ground stays as painted
+    paint_hills(DAWN_HILLS, bottom=-2, inset=2.6)                    # stop above the ground line: the ground stays as painted
 p.light(SUNX, GY - 20, (255, 190, 130), intensity=0.6, radius=260, t0=64.0, fade=3.5, ground=GY + 2, pool=0.08)
 
 # v4 story: he rises and walks home, toward the sunrise, carrying the flame
+def carried_flame(sp, facing, hx=55, hy=194 - 66):                   # pose-box coords: feet at (55, 194), heart 66 px up
+    sp.stroke(C([(hx, hy + 6), (hx - 3.5, hy), (hx, hy - 9), (hx + 3.5, hy), (hx, hy + 6)], 8), Rigger(0.8),
+              Luminous((255, 236, 190), glow=0.6), dur=0.6)
+    sp.stroke(circle(hx, hy, 6), Mop(16), Light((255, 214, 150), intensity=0.05), dur=0.8)
 p.fade(62.6, 0.9, rect=(BX - 42, GY - 122, BX + 82, GY + 6), layer="lines")
-HOME, HT0, HDUR, HCYC, HBOB = [(BX + 6, GY), (330, GY + 1), (190, GY + 2)], 62.9, 8.6, 1.2, 1.4
-p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), HOME,
-         HT0, HDUR, poses=12, cycle=HCYC, palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(230, 150, 90), rim=(255, 200, 140)),
-         light=(-1.0, 0.15), box=(110, 200), seed=5, bob=HBOB, fade=0.8)
+p.walker(lambda st, ar, f, kn=(0, 0): standing(55, 194, 0.7, facing=f, step=st, arm=ar, knee=kn), [(BX + 6, GY), (330, GY + 1), (190, GY + 2)],
+         62.9, 8.6, poses=12, cycle=1.2, palette=dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(230, 150, 90), rim=(255, 200, 140)),
+         light=(-1.0, 0.15), box=(110, 200), seed=5, bob=1.4, fade=0.8, extra=carried_flame)
 
 # ------------------------------------------------------------------ 7. what does not die: a flame in the boy (47-56 s)
 HX, HY = BX + 6, 418
@@ -297,20 +302,6 @@ with p.passage("threads", start=50.0, layer="threads"):
                  Luminous((255, 230, 180), glow=0.05, opacity=0.6), at=50.0 + i * 0.12, dur=2.4, taper=(0.1, 0.4), end_p=0.2)
 p.fade(62.4, 1.2, layer="threads")                                   # as he rises, the threads let go of the old place
 p.twinkle(HX, HY - 2, (255, 230, 170), 6, 49.0, period=2.4, amp=0.4, strength=0.5, t1=62.4, fade=0.8)
-# ... and the flame goes with him: a moving sheet that follows the walker frame by frame, at the height of his heart
-HUP = 66                                                              # standing figure (s=0.7): the heart, above the feet
-with p.passage("heart", start=HT0, layer="heart"):
-    hx, hy = HOME[0][0], HOME[0][1] - HUP
-    p.stroke(C([(hx, hy + 6), (hx - 3.5, hy), (hx, hy - 9), (hx + 3.5, hy), (hx, hy + 6)], 8), Rigger(0.8),
-             Luminous((255, 236, 190), glow=0.6), at=HT0 + 0.3, dur=0.6)
-    p.stroke(circle(hx, hy, 6), Mop(16), Light((255, 214, 150), intensity=0.05), at=HT0 + 0.5, dur=0.8)
-Pw = R.catmull(np.array(HOME, float), 24); dw = np.r_[0, np.cumsum(np.hypot(*np.diff(Pw, axis=0).T))]
-for fr in range(1, int(HDUR * 24) + 1):                               # the same arc-length walk and body bob as p.walker
-    tt = HT0 + fr / 24; u = min(1.0, fr / 24 / HDUR); s_ = u * dw[-1]
-    xw = np.interp(s_, dw, Pw[:, 0]); yw = np.interp(s_, dw, Pw[:, 1])
-    yw -= HBOB * abs(math.sin(((tt - HT0) / HCYC % 1.0) * 2 * math.pi))
-    p.move("heart", tt - 1 / 24, 1 / 24, dx=xw - HOME[0][0], dy=yw - HOME[0][1])
-p.opacity("heart", HT0 + HDUR - 0.8, 0.8, 0.0)                        # fades with the walker
 p.light(HX, HY, (255, 214, 150), intensity=0.5, radius=55, t0=48.5, t1=62.4, fade=1.0, flicker=0.08)
 
 # ------------------------------------------------------------------ type

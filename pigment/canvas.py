@@ -201,6 +201,7 @@ class Canvas:
         return self._normals
 
     def mark(self, y0, y1, x0, x1):
+        self._occ_ver = getattr(self, "_occ_ver", 0) + 1       # v4.2: invalidates moving-sheet occluders
         d = self.dirty
         self.dirty = (y0, y1, x0, x1) if d is None else (min(d[0], y0), max(d[1], y1), min(d[2], x0), max(d[3], x1))
 

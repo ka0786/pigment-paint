@@ -37,24 +37,51 @@ p.fade(2.2, 1.2, passage="strike", keep=0.0, layer="fx")
 
 # 2. it blooms into the dusk: paint radiates out from where it fell (1.4-4.6 s)
 with p.passage("bloom", start=1.35, hands=30, travel=14000):
-    for r in np.arange(10, 1000, 22):
+    # v4.2: no rings. Each stroke starts at its own radius (a continuous spread, not 22 px steps), sweeps a short
+    # outward spiral, and a second pass of radial strokes and crossing glazes breaks up any circular rhythm
+    rs = np.sort(np.sqrt(g.uniform(0, 1, 1250)) * 990 + 10)
+    for r in rs:
         k = min(1.0, r / 720)
-        col = tuple(int(a + (b - a) * k ** 0.7) for a, b in zip((104, 66, 92), (16, 18, 44)))   # rose dusk -> violet -> night
-        n = int(max(3, r / 55))
-        for i in range(n):
-            a0 = i / n * 2 * math.pi + g.uniform(0, 0.8); a1 = a0 + 2 * math.pi / n * g.uniform(1.1, 1.6)
-            rr = r + g.uniform(-12, 12)
-            p.stroke(circle(CX + g.uniform(-6, 6), CY + g.uniform(-6, 6), rr, a0, a1, 16), Mop(g.uniform(34, 50)),
-                     Gouache(tuple(int(c + g.uniform(-3, 3)) for c in col), opacity=0.24, body=0.0), speed=2400 + r * 3,
-                     taper=(0.35, 0.35), wobble=3.0)
+        col = tuple(int(a + (b - a) * k ** 0.7 + g.uniform(-4, 4)) for a, b in zip((104, 66, 92), (16, 18, 44)))
+        a0 = g.uniform(0, 2 * math.pi); da = g.uniform(0.35, 0.8) * min(1.0, 160 / r + 0.25); grow = g.uniform(1.06, 1.22)
+        u = np.linspace(0, 1, 14); ang = a0 + da * u; rad = r * (1 + (grow - 1) * u)
+        path = np.c_[CX + rad * np.cos(ang), CY + rad * np.sin(ang)] + g.normal(0, 4, 2)
+        p.stroke(path, Mop(g.uniform(30, 48) + r * 0.04), Gouache(col, opacity=0.18, body=0.0), speed=2400 + r * 3,
+                 taper=(0.35, 0.35), wobble=1.4)
+    for j in range(140):                                         # radial sweeps, out from the drop
+        a0 = g.uniform(0, 2 * math.pi); r0 = g.uniform(40, 700); r1 = r0 + g.uniform(120, 300)
+        k = min(1.0, (r0 + r1) / 2 / 720)
+        col = tuple(int(a + (b - a) * k ** 0.7 + g.uniform(-3, 3)) for a, b in zip((104, 66, 92), (16, 18, 44)))
+        bend = g.uniform(-0.12, 0.12)
+        u = np.linspace(0, 1, 10); ang = a0 + bend * u; rad = r0 + (r1 - r0) * u
+        p.stroke(np.c_[CX + rad * np.cos(ang), CY + rad * np.sin(ang)], Mop(g.uniform(22, 36)),
+                 Gouache(col, opacity=0.14, body=0.0), at=1.6 + r0 / 330, speed=2600, taper=(0.3, 0.4), wobble=2.0)
 with p.passage("warm", start=1.3):
     p.stroke(circle(CX, CY, 30), Mop(80), Light((255, 190, 120), intensity=0.03), at=1.3, dur=2.0)
 
 # 3. the title is written by brush, in stroke order, headline last (4.0-8.3 s)
 strokes = glyph_strokes("कठोपनिषद्", "NotoSerifDevanagari.ttf", 104, CX, CY, min_len=3)
+# v4.2: chain fragments the skeleton tracer broke apart (the cause of the beads): join a stroke onto the
+# previous one when it starts (or ends) within 5 px of where that one ended
+chained = []
+for path, r in strokes:
+    pa = np.asarray(path, float)
+    if chained:
+        q, rq = chained[-1]
+        if np.hypot(*(pa[0] - q[-1])) < 5: chained[-1] = (np.vstack([q, pa]), max(r, rq)); continue
+        if np.hypot(*(pa[-1] - q[-1])) < 5: chained[-1] = (np.vstack([q, pa[::-1]]), max(r, rq)); continue
+    chained.append((pa, r))
+strokes = [(pa, r) for pa, r in chained if len(pa) >= 4 or np.ptp(pa, 0).max() > 4]
+print("title fragments chained into", len(strokes))
 with p.passage("title", start=4.0, hands=4, travel=2400, pause=0.03):
     for path, r in strokes:
-        p.stroke(path, Rigger(max(0.9, r * 1.2)), Luminous(GOLD, glow=0.14), speed=300, taper=(0.15, 0.35), end_p=0.4, wobble=0.05)
+        if len(path) >= 7:                                       # v4.2: smooth the traced skeleton: no beading
+            pp = np.asarray(path, float); kk = np.ones(5) / 5
+            sm = np.c_[np.convolve(np.pad(pp[:, 0], 2, mode="edge"), kk, "valid"), np.convolve(np.pad(pp[:, 1], 2, mode="edge"), kk, "valid")]
+            sm[0], sm[-1] = pp[0], pp[-1]
+            path = sm
+        # v4.2: no taper at the joins: tapered ends between fragments were the beads
+        p.stroke(path, Rigger(max(1.0, r * 1.3)), Luminous(GOLD, glow=0.14), speed=300, taper=(0.0, 0.0), end_p=1.0, wobble=0.0)
 print("title strokes", len(strokes), "ends", round(max(s.t0 + s.dur for s in p.groups["title"]), 2))
 p.text("KATHA UPANISHAD", CX, CY + 92, 7.4, 9.9, size=22, font="Cormorant.ttf", color=(240, 232, 214), tracking=9, glow=0.2, fade=1.0, fade_out=0.8)
 p.text("the boy who questioned Death", CX, CY + 124, 8.0, 9.9, size=17, font="EBGaramond-Italic.ttf", color=(206, 200, 222), fade=1.0, fade_out=0.8)
