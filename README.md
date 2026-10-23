@@ -11,7 +11,7 @@ paint that has been laid down so far.
   <img src="docs/demos/tara.gif" width="480" alt="Tara and the Little Light: a firefly guides a lost rabbit home">
 </p>
 
-> Private preview, version 0.4.2. Interfaces may still change.
+> Private preview, version 0.4.3. Interfaces may still change.
 
 ## What it does
 
@@ -237,7 +237,11 @@ timeout accordingly for long or 2x scenes.
 - Pass still times to preview a scene in seconds before rendering the full video.
 - Render a Python score in parallel: `python3 -m pigment.parallel scores/nachiketa.py out.mp4 --workers 2`.
   Each worker paints the whole score but composites and encodes only its own run of frames, and the runs are
-  joined without re-encoding. Each worker at 2x needs about 2 GB of memory.
+  joined without re-encoding. The chunks use a fast, high-quality intermediate encode (`PIGMENT_ENCODE=intermediate`),
+  so give the joined video a final encode (as `scripts/*_film.sh` do) or set `PIGMENT_ENCODE=delivery`.
+  Each worker at 2x needs about 1.7 GB of memory.
+- `pigment/accel.py` swaps in faster, output-equivalent paths on import (at most 1 level on a few pixels in a
+  hundred thousand); `PIGMENT_ACCEL=0` turns it off.
 
 ## Roadmap
 

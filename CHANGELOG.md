@@ -102,3 +102,21 @@
 - Build: the main film's first 2 s are trimmed (the trim filter, not -ss, because xfade needs a known frame rate), so the crossfade lands on finished sky. The final film is 81 s. Sound offset is an argument to nachiketa_sound.py.
 - parallel.py retries an OOM-killed chunk alone.
 - Render: half the main film takes 386-666 s alone. Prefer sequential chunks on 8 GB.
+
+## v4.3 (2026-10-23): speed (picture unchanged)
+From the code review (research/code_review_v4_2.md):
+- pigment/accel.py, installed on import (PIGMENT_ACCEL=0 disables it; PIGMENT_ACCEL_FLAGS picks parts):
+  - fused moving-sheet pass
+  - lit_region with a prebuilt height map and plane flags
+  - lazy layer planes (about -0.7 GB per 1440p worker)
+  - type composited only over its boxes
+  - Frames differ by at most 1 LSB on about 0.003% of pixels.
+- Chunks use the "intermediate" encode (x264 veryfast crf12). PIGMENT_ENCODE overrides it. It is about 4.5x cheaper than delivery, because the final mux re-encodes anyway.
+- Cost-balanced chunks: PIGMENT_RANGE="a:b" sets a range; parallel.py splits 2 workers at 0.56; PIGMENT_SPLIT overrides.
+- Robustness:
+  - Intermediates are written as out.partial.mp4 beside the output, then os.replace.
+  - A dead ffmpeg raises an error instead of hanging.
+  - The ffmpeg exit code is checked.
+  - Chunk logs are kept as out.partN.log.
+- build.sh: the final mux runs with a low-memory x264 (2 threads, lookahead 12).
+- Main film: 1,052 s for two sequential halves → 546 s on 2 parallel workers. Intro: 100 s. Measured while another project was also rendering in the same sandbox.

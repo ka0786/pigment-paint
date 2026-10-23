@@ -818,28 +818,42 @@ class Painter:
         if previews is None:
             enc = {"delivery": ["-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p", "-tune", "film"],
                    "master": ["-preset", "slow", "-crf", "14", "-pix_fmt", "yuv444p10le"],
-                   "draft": ["-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]}[spec.get("encode", "delivery")]
+                   "draft": ["-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"],
+                   # v4.3: chunks that are re-encoded later: 4.5x less x264 CPU than delivery, ~half the RAM, same fidelity
+                   "intermediate": ["-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p"]}[
+                   os.environ.get("PIGMENT_ENCODE") or spec.get("encode", "delivery")]
             import tempfile, shutil
-            tmp_out = os.path.join(tempfile.gettempdir(), "pigment_%d_%s" % (os.getpid(), os.path.basename(out)))   # faststart needs a seekable local disk
+            inter = (os.environ.get("PIGMENT_ENCODE") or spec.get("encode")) == "intermediate"
+            if inter:      # v4.3: write beside the output (survives a sandbox reset); no faststart needed for concat
+                tmp_out = out + ".partial.mp4"
+            else:          # faststart needs a seekable local disk (fails on JuiceFS)
+                tmp_out = os.path.join(tempfile.gettempdir(), "pigment_%d_%s" % (os.getpid(), os.path.basename(out)))
             vf = []
             if spec.get("out_size"): vf = ["-vf", "scale=%d:%d:flags=lanczos" % tuple(spec["out_size"])]
             ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
                                    "-s", f"{self.cv.W}x{self.cv.H}", "-r", str(fps), "-i", "-"] + vf + ["-c:v", "libx264"] + (["-threads", os.environ["PIGMENT_X264_THREADS"]] if os.environ.get("PIGMENT_X264_THREADS") else []) + enc +
                                   ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                                   "-movflags", "+faststart", tmp_out], stdin=subprocess.PIPE)
+                                   ] + ([] if inter else ["-movflags", "+faststart"]) + [tmp_out], stdin=subprocess.PIPE)
         prev = sorted(previews or [])
         if ff:
             q = queue.Queue(maxsize=8)
-            def writer():
+            werr = []
+            def writer():                                   # v4.3: a dead ffmpeg no longer hangs the render
                 while True:
                     buf = q.get()
                     if buf is None: break
-                    ff.stdin.write(buf)
+                    if werr: continue
+                    try: ff.stdin.write(buf)
+                    except (BrokenPipeError, OSError) as e: werr.append(e)
             wt = threading.Thread(target=writer, daemon=True); wt.start()
         n = int(dur * fps)
         ch = os.environ.get("PIGMENT_CHUNK")            # v4: "k/N" composites and encodes only frames [k*n/N, (k+1)*n/N)
         f0, f1 = 0, n
-        if ch and ff:
+        rg = os.environ.get("PIGMENT_RANGE")           # v4.3: "a:b" fractions of the film (cost-balanced chunks); wins over CHUNK
+        if rg and ff:
+            a_, b_ = (float(v) for v in rg.split(":"))
+            f0, f1 = int(round(a_ * n)), int(round(b_ * n))
+        elif ch and ff:
             kk, NN = (int(v) for v in ch.split("/"))
             f0, f1 = kk * n // NN, (kk + 1) * n // NN
         for i in range(f1):
@@ -852,11 +866,18 @@ class Painter:
             if self.fades: self._apply_fades(t)
             if len(self.op_keys): self._apply_opacity(t)
             if ff and i >= f0:
+                if werr: break
                 q.put(self.frame(t, spec).tobytes())          # encoding overlaps with painting
                 if i % 240 == 0: print(f"frame {i}/{n}", flush=True)
             elif prev and t + 1e-6 >= prev[0]:
                 self.frame_image(t, spec).save(f"{out}_{prev.pop(0):05.1f}.png")
                 if not prev: break
         if ff:
-            q.put(None); wt.join(); ff.stdin.close(); ff.wait()
-            shutil.move(tmp_out, out)
+            q.put(None); wt.join()
+            try: ff.stdin.close()
+            except OSError: pass
+            rc = ff.wait()
+            if werr or rc != 0:
+                raise RuntimeError(f"ffmpeg failed (exit {rc}): {werr[0] if werr else ''}; partial left at {tmp_out}")
+            if inter: os.replace(tmp_out, out)
+            else: shutil.move(tmp_out, out)
