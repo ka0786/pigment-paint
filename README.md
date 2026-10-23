@@ -226,7 +226,7 @@ timeout accordingly for long or 2x scenes.
 | `scenes/photo_monalisa.json` | the *Mona Lisa*, painted from a public-domain scan at 2x |
 | `scenes/photo_tree.json` | an oil painting of a tree from a photo, with a signature |
 | `scores/tara_firefly.py` | *Tara and the Little Light*, a 53-second bedtime story |
-| `scores/twinkle_star.py` | *Twinkle, Twinkle, Little Star*, narrated: `scripts/twinkle_film.sh` records each line with macOS `say`, renders the painting and mixes a music-box tune under the voice (`sound/twinkle_sound.py`) |
+| `scores/twinkle_star.py` | *Twinkle, Twinkle, Little Star*: each line of the rhyme on screen with its own painted beat; `scripts/twinkle_film.sh` renders it and adds a music-box tune, one phrase per line (`sound/twinkle_sound.py`) |
 | `scores/nachiketa_intro.py`, `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad): a 12-second brush-written intro and the 72-second film; `scripts/nachiketa_film.sh` renders both in parallel, crossfades them and adds the score from `sound/nachiketa_sound.py` (tanpura, wind and bells, all synthesised) |
 | `scores/*_test.py` | ribbons, figures, poses, birds, walk cycles, trees, painter checks, and `agent_test.py` for the CLI and MCP server |
 

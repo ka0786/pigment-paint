@@ -1,10 +1,10 @@
 """
-Twinkle, Twinkle, Little Star (Jane Taylor, 1806) — a narrated, painted nursery rhyme.
+Twinkle, Twinkle, Little Star (Jane Taylor, 1806) — a painted nursery rhyme, the words on screen, a music box under them.
 
 A blue night is painted, the title is written by brush and dissolves, and each line of the rhyme has its own beat:
 the star is drawn and twinkles; a child is painted on the hill, lit from the star's side; the star rises higher
 while birds cross below and mist drifts behind the child; it is cut like a diamond; fireflies rise; its light warms
-the world. Narration and music are added by scripts/twinkle_film.sh (LINES and LINE_T below are its clock).
+the world. The music is added by scripts/twinkle_film.sh (LINE_T below is its clock).
 
   python3 scores/twinkle_star.py out.mp4              video only
   python3 scores/twinkle_star.py out/tw 9,20,33       preview stills

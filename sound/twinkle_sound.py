@@ -1,19 +1,17 @@
 """
 Sound for Twinkle, Twinkle, Little Star: a music box plays the tune (traditional, public domain), one 8-beat phrase
-under each narrated line, over a soft night pad, with glass chimes while the title is written. Narration lines
-(mono WAVs l1.wav ... l6.wav, any sample rate) are laid at their beats and the music ducks under the voice.
-All synthesised with numpy; writes a 48 kHz stereo WAV.
+under each line of the rhyme, over a soft night pad, with glass chimes while the title is written. No voice: the
+words are on screen. All synthesised with numpy; writes a 48 kHz stereo WAV.
 
-    python3 sound/twinkle_sound.py out.wav TOTAL_SECONDS NARRATION_DIR
+    python3 sound/twinkle_sound.py out.wav TOTAL_SECONDS
 """
-import os, sys, math
+import sys, math
 import numpy as np
 from scipy.io import wavfile
 from scipy import signal
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 SR = 48000
-OUT, TOTAL, NARR = sys.argv[1], float(sys.argv[2]), sys.argv[3]
+OUT, TOTAL = sys.argv[1], float(sys.argv[2])
 LINE_T = [8.0 + 4.5 * k for k in range(6)]                    # the score's clock (scores/twinkle_star.py)
 N = int(TOTAL * SR); L = np.zeros(N); Rr = np.zeros(N)
 rng = np.random.default_rng(3)
@@ -62,16 +60,7 @@ b, a = signal.butter(2, 900 / (SR / 2))
 air = signal.lfilter(b, a, rng.normal(0, 1, N)) * (0.6 + 0.4 * np.sin(2 * math.pi * t / 13.0 + 1.0))
 L += pad * 0.018 + air * 0.010; Rr += pad * 0.018 + air * 0.012
 
-# narration on its beats; the music ducks under the voice
-voice = np.zeros(N)
-for k, t0 in enumerate(LINE_T):
-    sr, x = wavfile.read(os.path.join(NARR, f"l{k + 1}.wav"))
-    x = x.astype(np.float64); x = x.mean(1) if x.ndim == 2 else x; x /= max(1e-9, np.abs(x).max())
-    if sr != SR: x = signal.resample_poly(x, SR, sr)
-    add(voice, x, t0 + 0.3, 0.8)
-duck = 1 - 0.55 * np.clip(signal.lfilter([1], [1, -0.9995], np.abs(voice)) * 0.003, 0, 1)
-L = L * duck + voice; Rr = Rr * duck + voice
-st = np.c_[L, Rr]; st /= max(1.0, np.abs(st).max() / 0.92)
+st = np.c_[L, Rr]; st *= 0.85 / np.abs(st).max()                          # a steady level, with or without loud passages
 st *= np.clip((TOTAL - np.arange(N) / SR) / 2.0, 0, 1)[:, None]          # fade out over the last 2 s
 wavfile.write(OUT, SR, (st * 32767).astype(np.int16))
 print("wrote", OUT, round(TOTAL, 1), "s")
