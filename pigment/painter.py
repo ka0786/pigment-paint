@@ -560,7 +560,7 @@ class Painter:
             m = np.zeros((cv.H, cv.W), f32)
             for k in above:
                 op = f32(cv.layers[k].op)
-                E = cv.Es[k]; e = E.max(-1) if E.ndim == 3 else E
+                E = cv.Es[k]; e = np.maximum(np.maximum(E[..., 0], E[..., 1]), E[..., 2]) if E.ndim == 3 else E   # same as E.max(-1), ~9x faster on a 3-wide axis
                 c = np.clip(np.maximum(cv.As[k], e * f32(3.0)), 0, 1)
                 if self.occlude.get(cv.layers[k].name) == "silhouette": c = self._silhouette(c)
                 np.maximum(m, c * op, out=m)
