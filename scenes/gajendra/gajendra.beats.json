@@ -1,0 +1,157 @@
+{
+ "title": "Gajendra Moksha",
+ "lang": "en",
+ "beats": [
+  {
+   "text": "High on Mount Trikuta lay a lake of lotuses.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "lotus"
+   ],
+   "actions": [],
+   "id": "c01"
+  },
+  {
+   "text": "There Gajendra, king of the elephants, came to bathe with his herd.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "elephant",
+    "herd",
+    "king"
+   ],
+   "actions": [
+    "bathe",
+    "arrive"
+   ],
+   "id": "c02"
+  },
+  {
+   "text": "Suddenly, a crocodile seized his leg.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "crocodile",
+    "elephant"
+   ],
+   "actions": [
+    "seize"
+   ],
+   "id": "c03"
+  },
+  {
+   "text": "They struggled through the seasons, for a thousand years.",
+   "setting": "lake",
+   "time": "night",
+   "season": "seasons",
+   "subjects": [],
+   "actions": [
+    "struggle",
+    "years"
+   ],
+   "id": "c04"
+  },
+  {
+   "text": "One by one, his herd turned away and left him.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "herd",
+    "elephant"
+   ],
+   "actions": [
+    "leave"
+   ],
+   "id": "c05"
+  },
+  {
+   "text": "Alone and weary, he lifted a lotus in his trunk, and prayed.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "lotus",
+    "elephant"
+   ],
+   "actions": [
+    "pray",
+    "lift",
+    "lift"
+   ],
+   "id": "c06"
+  },
+  {
+   "text": "ॐ नमो भगवते तस्मै",
+   "lang": "sa",
+   "translit": "oṃ namo bhagavate tasmai",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [],
+   "actions": [
+    "mantra"
+   ],
+   "id": "c07"
+  },
+  {
+   "text": "And the Lord came, swift as light, upon Garuda.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "garuda",
+    "lord"
+   ],
+   "actions": [
+    "arrive"
+   ],
+   "id": "c08"
+  },
+  {
+   "text": "With his discus, he set the elephant free.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "elephant",
+    "discus"
+   ],
+   "actions": [
+    "free"
+   ],
+   "id": "c09"
+  },
+  {
+   "text": "The crocodile was freed too, and rose as a gandharva.",
+   "setting": "lake",
+   "time": "night",
+   "season": null,
+   "subjects": [
+    "crocodile",
+    "gandharva"
+   ],
+   "actions": [
+    "free",
+    "rise"
+   ],
+   "id": "c10"
+  },
+  {
+   "text": "And dawn came quietly over the lake.",
+   "setting": "lake",
+   "time": "dawn",
+   "season": null,
+   "subjects": [],
+   "actions": [
+    "arrive",
+    "dawn"
+   ],
+   "id": "c11"
+  }
+ ]
+}

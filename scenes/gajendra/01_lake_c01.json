@@ -1,0 +1,421 @@
+{
+ "pigment": "6.3",
+ "title": "Gajendra Moksha 1: High on Mount Trikuta lay a lake of lotuses.",
+ "seed": 40,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "import": "../lib/characters.json",
+ "render": {
+  "fps": 24,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "tail": 1.0,
+  "camera": [
+   [
+    1.0,
+    0.5,
+    0.5
+   ],
+   [
+    1.06,
+    0.46,
+    0.56
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "far"
+  },
+  {
+   "name": "lines"
+  },
+  {
+   "name": "lotus"
+  },
+  {
+   "name": "gajendra",
+   "pivot": [
+    480,
+    400
+   ]
+  },
+  {
+   "name": "herd",
+   "pivot": [
+    1000,
+    440
+   ]
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       10,
+       12,
+       32
+      ],
+      [
+       24,
+       22,
+       58
+      ],
+      [
+       58,
+       40,
+       84
+      ]
+     ],
+     "curve": 1.5,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "name": "water",
+   "start": 0.4,
+   "items": [
+    {
+     "type": "water",
+     "rect": [
+      -40,
+      480,
+      1320,
+      760
+     ],
+     "lines": 30,
+     "dur": 1.0,
+     "colors": [
+      [
+       30,
+       30,
+       70
+      ],
+      [
+       8,
+       9,
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stars",
+   "start": 0.6,
+   "hands": 30,
+   "travel": 9000,
+   "items": [
+    {
+     "type": "stars",
+     "n": 110,
+     "region": [
+      0,
+      0,
+      1280,
+      260
+     ],
+     "size": [
+      0.6,
+      1.6
+     ],
+     "twinkle_every": 7
+    }
+   ]
+  },
+  {
+   "name": "hills",
+   "start": 0.8,
+   "hands": 2,
+   "layer": "far",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -30,
+       474
+      ],
+      [
+       140,
+       410
+      ],
+      [
+       260,
+       330
+      ],
+      [
+       360,
+       384
+      ],
+      [
+       470,
+       290
+      ],
+      [
+       590,
+       376
+      ],
+      [
+       700,
+       320
+      ],
+      [
+       840,
+       410
+      ],
+      [
+       980,
+       440
+      ],
+      [
+       1120,
+       416
+      ],
+      [
+       1310,
+       460
+      ]
+     ],
+     "smooth": 8,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       150,
+       140,
+       220
+      ],
+      "glow": 0.04,
+      "opacity": 0.6
+     },
+     "speed": 900
+    }
+   ]
+  },
+  {
+   "name": "lotus_c01",
+   "start": "cue:c01",
+   "hands": 8,
+   "layer": "lotus",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 640,
+     "y": 600,
+     "variant": "bloom",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "accent": [
+      255,
+      170,
+      200
+     ],
+     "repeat": {
+      "n": 5,
+      "dx": 160,
+      "dy": 14,
+      "scale": 0.92
+     }
+    },
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 120,
+     "y": 640,
+     "variant": "pad",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "repeat": {
+      "n": 3,
+      "dx": 210,
+      "dy": -20
+     }
+    }
+   ]
+  },
+  {
+   "name": "gajendra_c02",
+   "start": "cue:c02",
+   "hands": 30,
+   "layer": "gajendra",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 470,
+     "y": 506,
+     "scale": 1.1,
+     "pose": "bathe",
+     "variant": "plain",
+     "color": "GOLD",
+     "accent": [
+      255,
+      170,
+      200
+     ]
+    }
+   ]
+  },
+  {
+   "name": "herd_c02",
+   "start": "cue:c02",
+   "hands": 40,
+   "layer": "herd",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 790,
+     "y": 494,
+     "scale": 0.6,
+     "pose": "bathe",
+     "color": [
+      220,
+      190,
+      130
+     ],
+     "glow": 0.04
+    },
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 980,
+     "y": 488,
+     "scale": 0.52,
+     "pose": "stand",
+     "color": [
+      220,
+      190,
+      130
+     ],
+     "glow": 0.04,
+     "facing": -1
+    },
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 1140,
+     "y": 492,
+     "scale": 0.46,
+     "pose": "raise",
+     "color": [
+      220,
+      190,
+      130
+     ],
+     "glow": 0.04
+    }
+   ]
+  }
+ ],
+ "notes": "drafted by `pigment draft`; refine freely",
+ "ripples": [
+  {
+   "x": 560,
+   "y": 510,
+   "t0": "cue:c02+0.8",
+   "every": 1.1,
+   "r": 70,
+   "n": 3,
+   "spread": 120,
+   "strength": 0.35
+  },
+  {
+   "x": 980,
+   "y": 496,
+   "t0": "cue:c02+1.5",
+   "every": 1.6,
+   "r": 50,
+   "n": 3,
+   "spread": 160,
+   "strength": 0.25
+  }
+ ],
+ "pools": [
+  {
+   "rect": [
+    -40,
+    482,
+    1320,
+    760
+   ],
+   "strength": 0.45,
+   "t0": 0.6
+  }
+ ],
+ "text": [
+  {
+   "text": "GAJENDRA MOKSHA",
+   "style": "title_latin",
+   "x": 640,
+   "y": 96,
+   "t0": 0.8,
+   "t1": "cue:c01.end",
+   "size": 22,
+   "tracking": 8
+  },
+  {
+   "text": "गजेन्द्र मोक्ष",
+   "style": "title",
+   "x": 640,
+   "y": 140,
+   "t0": 1.2,
+   "t1": "cue:c01.end",
+   "size": 30
+  }
+ ],
+ "air": [
+  {
+   "style": "rain",
+   "n": 26,
+   "region": [
+    580,
+    360,
+    640,
+    470
+   ],
+   "vel": [
+    30,
+    160
+   ],
+   "spread": 30,
+   "color": [
+    210,
+    225,
+    255
+   ],
+   "strength": 0.5,
+   "length": 7,
+   "size": 0.8,
+   "t0": "cue:c02+1.2",
+   "t1": "cue:c02.end+3",
+   "fade": 0.6
+  }
+ ]
+}

@@ -1,0 +1,668 @@
+{
+ "pigment": "6.2",
+ "title": "Dhruva 3: rains, winter, spring; the animals come close",
+ "seed": 23,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "render": {
+  "fps": 24,
+  "duration": 19.0,
+  "light": [
+   -2.4,
+   -1.6
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "camera": [
+   [
+    1.0,
+    0.5,
+    0.5
+   ],
+   [
+    1.05,
+    0.5,
+    0.58
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "far"
+  },
+  {
+   "name": "mist",
+   "sway": {
+    "amp": [
+     40,
+     4
+    ],
+    "period": 18,
+    "t0": 0.5
+   }
+  },
+  {
+   "name": "lines",
+   "occlude": "silhouette"
+  },
+  {
+   "name": "fx"
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky_rain",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      548
+     ],
+     "colors": [
+      [
+       10,
+       13,
+       26
+      ],
+      [
+       26,
+       32,
+       52
+      ],
+      [
+       46,
+       52,
+       76
+      ]
+     ],
+     "curve": 1.3,
+     "dur": 1.4
+    }
+   ]
+  },
+  {
+   "name": "earth",
+   "start": 0.3,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      544,
+      1320,
+      760
+     ],
+     "colors": [
+      [
+       34,
+       30,
+       46
+      ],
+      [
+       8,
+       8,
+       14
+      ]
+     ],
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "name": "ground",
+   "start": 0.8,
+   "layer": "far",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -20,
+       547
+      ],
+      [
+       420,
+       545
+      ],
+      [
+       860,
+       548
+      ],
+      [
+       1300,
+       546
+      ]
+     ],
+     "smooth": 10,
+     "brush": "Rigger",
+     "size": 1.0,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.05
+     },
+     "speed": 1100,
+     "taper": [
+      0.05,
+      0.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "clouds",
+   "start": 0.6,
+   "hands": 3,
+   "layer": "far",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -40,
+       90
+      ],
+      [
+       300,
+       70
+      ],
+      [
+       620,
+       96
+      ]
+     ],
+     "smooth": 6,
+     "brush": "Mop",
+     "size": 34,
+     "medium": {
+      "type": "Light",
+      "color": [
+       120,
+       130,
+       170
+      ],
+      "intensity": 0.02
+     },
+     "speed": 800
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       500,
+       60
+      ],
+      [
+       900,
+       84
+      ],
+      [
+       1320,
+       64
+      ]
+     ],
+     "smooth": 6,
+     "brush": "Mop",
+     "size": 30,
+     "medium": {
+      "type": "Light",
+      "color": [
+       120,
+       130,
+       170
+      ],
+      "intensity": 0.018
+     },
+     "speed": 800
+    }
+   ]
+  },
+  {
+   "name": "dhruva",
+   "kind": "figure",
+   "preset": "seated_dressed",
+   "x": 600,
+   "ground": 548,
+   "scale": 1.15,
+   "facing": 1,
+   "light": [
+    -1.0,
+    0.2
+   ],
+   "layer": "lines",
+   "start": 0.4,
+   "speed": 900,
+   "hands": 20
+  },
+  {
+   "name": "fog",
+   "start": 1.0,
+   "layer": "mist",
+   "hands": 3,
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -40,
+       534
+      ],
+      [
+       300,
+       528
+      ],
+      [
+       640,
+       536
+      ]
+     ],
+     "smooth": 6,
+     "brush": "Mop",
+     "size": 22,
+     "medium": {
+      "type": "Light",
+      "color": "MOON",
+      "intensity": 0.02
+     },
+     "speed": 700
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       420,
+       512
+      ],
+      [
+       760,
+       520
+      ],
+      [
+       1060,
+       510
+      ]
+     ],
+     "smooth": 6,
+     "brush": "Mop",
+     "size": 18,
+     "medium": {
+      "type": "Light",
+      "color": "MOON",
+      "intensity": 0.016
+     },
+     "speed": 700
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       900,
+       534
+      ],
+      [
+       1140,
+       526
+      ],
+      [
+       1330,
+       534
+      ]
+     ],
+     "smooth": 6,
+     "brush": "Mop",
+     "size": 24,
+     "medium": {
+      "type": "Light",
+      "color": "MOON",
+      "intensity": 0.018
+     },
+     "speed": 700
+    }
+   ]
+  },
+  {
+   "name": "sky_winter",
+   "start": 6.4,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      548
+     ],
+     "colors": [
+      [
+       14,
+       18,
+       38
+      ],
+      [
+       44,
+       56,
+       92
+      ],
+      [
+       96,
+       108,
+       140
+      ]
+     ],
+     "curve": 1.4,
+     "dur": 2.2,
+     "direction": "right",
+     "edge": 120
+    }
+   ]
+  },
+  {
+   "name": "sky_spring",
+   "start": 11.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      548
+     ],
+     "colors": [
+      [
+       22,
+       18,
+       46
+      ],
+      [
+       70,
+       46,
+       92
+      ],
+      [
+       190,
+       112,
+       120
+      ]
+     ],
+     "curve": 1.6,
+     "dur": 2.2,
+     "direction": "right",
+     "edge": 120
+    }
+   ]
+  },
+  {
+   "name": "blossom_tree",
+   "start": 11.4,
+   "layer": "lines",
+   "items": [
+    {
+     "type": "tree",
+     "base": [
+      200,
+      548
+     ],
+     "crown": [
+      210,
+      300,
+      200,
+      160
+     ],
+     "speed": 170,
+     "n_leaves": 260,
+     "back_leaves": 80,
+     "blossoms": 70,
+     "blossom": [
+      255,
+      200,
+      220
+     ],
+     "n_att": 520,
+     "width": 2.8
+    }
+   ]
+  },
+  {
+   "name": "deer",
+   "start": 12.8,
+   "layer": "lines",
+   "hands": 3,
+   "items": [
+    {
+     "type": "creature",
+     "preset": "deer",
+     "x": 330,
+     "y": 548,
+     "scale": 1.25,
+     "facing": 1,
+     "pose": "alert",
+     "color": "GOLD",
+     "accent": "WHITE",
+     "speed": 320
+    }
+   ]
+  },
+  {
+   "name": "peacock",
+   "start": 13.4,
+   "layer": "lines",
+   "hands": 8,
+   "items": [
+    {
+     "type": "creature",
+     "preset": "peacock",
+     "x": 960,
+     "y": 548,
+     "scale": 1.3,
+     "facing": -1,
+     "variant": "fan",
+     "color": "GOLD",
+     "accent": "LEAF",
+     "speed": 900
+    }
+   ]
+  },
+  {
+   "name": "birds",
+   "start": 14.6,
+   "layer": "lines",
+   "hands": 3,
+   "items": [
+    {
+     "type": "creature",
+     "preset": "bird",
+     "x": 150,
+     "y": 330,
+     "scale": 1.9,
+     "facing": 1,
+     "color": "GOLD",
+     "accent": "WHITE",
+     "speed": 320
+    },
+    {
+     "type": "creature",
+     "preset": "bird",
+     "x": 268,
+     "y": 288,
+     "scale": 1.9,
+     "facing": -1,
+     "color": "GOLD",
+     "accent": "WHITE",
+     "speed": 320
+    },
+    {
+     "type": "creature",
+     "preset": "bird",
+     "x": 740,
+     "y": 548,
+     "scale": 1.9,
+     "facing": -1,
+     "color": "GOLD",
+     "accent": "WHITE",
+     "speed": 320
+    }
+   ]
+  }
+ ],
+ "air": [
+  {
+   "style": "rain",
+   "n": 260,
+   "region": [
+    -40,
+    -20,
+    1320,
+    560
+   ],
+   "vel": [
+    -40,
+    560
+   ],
+   "spread": 12,
+   "color": [
+    170,
+    190,
+    235
+   ],
+   "strength": 0.42,
+   "length": 24,
+   "t0": 0.6,
+   "t1": 6.2,
+   "fade": 1.0
+  },
+  {
+   "n": 260,
+   "color": [
+    235,
+    240,
+    255
+   ],
+   "region": [
+    0,
+    0,
+    1280,
+    548
+   ],
+   "vel": [
+    6,
+    34
+   ],
+   "spread": 6,
+   "size": 2.0,
+   "strength": 1.0,
+   "t0": 6.8,
+   "t1": 11.4,
+   "style": "snow",
+   "fade": 1.2
+  },
+  {
+   "n": 60,
+   "color": [
+    255,
+    190,
+    210
+   ],
+   "region": [
+    0,
+    160,
+    1280,
+    548
+   ],
+   "vel": [
+    -10,
+    9
+   ],
+   "spread": 6,
+   "size": 1.4,
+   "strength": 1.2,
+   "t0": 12.4
+  }
+ ],
+ "flocks": [
+  {
+   "path": [
+    [
+     1340,
+     200
+    ],
+    [
+     900,
+     150
+    ],
+    [
+     400,
+     170
+    ],
+    [
+     -60,
+     120
+    ]
+   ],
+   "t0": 12.2,
+   "dur": 7.0,
+   "n": 5,
+   "size": 8,
+   "color": [
+    255,
+    220,
+    170
+   ],
+   "strength": 1.0
+  }
+ ],
+ "lights": [
+  {
+   "x": 604,
+   "y": 478,
+   "color": [
+    255,
+    200,
+    140
+   ],
+   "intensity": 0.35,
+   "radius": 110,
+   "t0": 2.0,
+   "fade": 2.0,
+   "casters": [
+    "lines"
+   ],
+   "ground": 550,
+   "pool": 0.06
+  },
+  {
+   "x": 604,
+   "y": 478,
+   "color": [
+    255,
+    214,
+    160
+   ],
+   "intensity": 0.35,
+   "radius": 150,
+   "t0": 12.0,
+   "fade": 3.0
+  }
+ ],
+ "twinkles": [
+  {
+   "x": 604,
+   "y": 484,
+   "color": [
+    255,
+    220,
+    170
+   ],
+   "radius": 3,
+   "t0": 3.0,
+   "period": 4.0,
+   "amp": 0.4,
+   "strength": 0.5
+  }
+ ]
+}

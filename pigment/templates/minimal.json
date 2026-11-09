@@ -1,0 +1,56 @@
+{
+ "pigment": "6.3",
+ "seed": 1,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "render": {
+  "tail": 2.0
+ },
+ "passages": [
+  {
+   "name": "line",
+   "start": 0.5,
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       340,
+       420
+      ],
+      [
+       520,
+       300
+      ],
+      [
+       760,
+       380
+      ],
+      [
+       940,
+       280
+      ]
+     ],
+     "smooth": 10,
+     "brush": "Rigger",
+     "size": 1.6,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.2
+     },
+     "speed": 300
+    }
+   ]
+  }
+ ],
+ "subtitles": [
+  {
+   "text": "One luminous line.",
+   "after": "line",
+   "gap": 0.3,
+   "dur": 2.5
+  }
+ ]
+}

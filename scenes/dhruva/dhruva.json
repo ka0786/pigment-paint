@@ -1,0 +1,336 @@
+{
+ "pigment": "6.2",
+ "title": "Dhruva (Bhagavata Purana)",
+ "render": {
+  "scale": 2,
+  "encode": "delivery"
+ },
+ "sequence": [
+  {
+   "scene": "01_palace.json"
+  },
+  {
+   "scene": "02_forest.json",
+   "xfade": 1.0
+  },
+  {
+   "scene": "03_seasons.json",
+   "xfade": 1.0
+  },
+  {
+   "scene": "04_vishnu.json",
+   "xfade": 1.0
+  },
+  {
+   "scene": "05_polestar.json",
+   "xfade": 1.2,
+   "transition": "fadeblack"
+  }
+ ],
+ "audio": {
+  "loudness": -14.5,
+  "duck": 0.6,
+  "narration": [
+   {
+    "id": "c01",
+    "scene": 0,
+    "t": 1.6,
+    "text": "Long ago, King Uttanapada ruled from a palace of gold."
+   },
+   {
+    "id": "c02",
+    "scene": 0,
+    "t": 6.6,
+    "text": "His favourite queen, Suruchi, kept her own son on the king's lap."
+   },
+   {
+    "id": "c03",
+    "scene": 0,
+    "t": 11.0,
+    "text": "When little Dhruva climbed up too, she pushed him away."
+   },
+   {
+    "id": "c04",
+    "scene": 0,
+    "t": 15.3,
+    "text": "Weeping, he ran to his mother, Suniti."
+   },
+   {
+    "id": "c05",
+    "scene": 0,
+    "t": 19.0,
+    "text": "Pray to the Lord, she said. He alone can give you a place no one can take."
+   },
+   {
+    "id": "c06",
+    "scene": 1,
+    "t": 2.2,
+    "text": "So the five-year-old walked alone into the forest."
+   },
+   {
+    "id": "c07",
+    "scene": 1,
+    "t": 5.8,
+    "text": "There the sage Narada found him, playing his veena."
+   },
+   {
+    "id": "c08",
+    "scene": 1,
+    "t": 9.6,
+    "text": "He gave the boy a mantra, and taught him to sit still."
+   },
+   {
+    "id": "c09",
+    "scene": 1,
+    "t": 12.8,
+    "text": "ॐ नमो भगवते वासुदेवाय",
+    "max": 3.6
+   },
+   {
+    "id": "c10",
+    "scene": 2,
+    "t": 2.0,
+    "text": "Through the rains, through winter, into spring, Dhruva did not move."
+   },
+   {
+    "id": "c11",
+    "scene": 2,
+    "t": 13.2,
+    "text": "The deer came close. The peacock danced. Even the birds fell quiet."
+   },
+   {
+    "id": "c12",
+    "scene": 3,
+    "t": 2.2,
+    "text": "At last, the Lord came to him, as light."
+   },
+   {
+    "id": "c13",
+    "scene": 3,
+    "t": 6.6,
+    "text": "And he gave Dhruva a place that no one could ever take away."
+   },
+   {
+    "id": "c14",
+    "scene": 4,
+    "t": 1.6,
+    "text": "He became the pole star, and the whole sky turns around him."
+   }
+  ],
+  "score": {
+   "tonic": "C#3",
+   "seed": 7,
+   "drone": [
+    [
+     0,
+     0
+    ],
+    [
+     1.2,
+     0.3
+    ],
+    [
+     24,
+     0.34
+    ],
+    [
+     26,
+     0.24
+    ],
+    [
+     44,
+     0.3
+    ],
+    [
+     61,
+     0.3
+    ],
+    [
+     63,
+     0.45
+    ],
+    [
+     74,
+     0.5
+    ],
+    [
+     83,
+     0.38
+    ],
+    [
+     85.8,
+     0
+    ]
+   ],
+   "wind": [
+    [
+     25,
+     0
+    ],
+    [
+     27,
+     0.035
+    ],
+    [
+     44,
+     0.03
+    ],
+    [
+     49.5,
+     0.035
+    ],
+    [
+     50.5,
+     0.08
+    ],
+    [
+     54.5,
+     0.08
+    ],
+    [
+     56,
+     0.02
+    ],
+    [
+     63,
+     0
+    ]
+   ],
+   "rain": [
+    [
+     43.8,
+     0
+    ],
+    [
+     44.8,
+     0.55
+    ],
+    [
+     49.0,
+     0.5
+    ],
+    [
+     50.4,
+     0
+    ]
+   ],
+   "birds": [
+    [
+     55,
+     0
+    ],
+    [
+     56,
+     0.6
+    ],
+    [
+     60.5,
+     0.5
+    ],
+    [
+     61.5,
+     0
+    ]
+   ],
+   "bells": [
+    {
+     "t": 1.3,
+     "degree": 0,
+     "octave": 2,
+     "gain": 0.22,
+     "decay": 0.45
+    },
+    {
+     "t": 12.5,
+     "degree": 0,
+     "octave": 0,
+     "gain": 0.22,
+     "decay": 0.35
+    },
+    {
+     "t": 16.3,
+     "degree": 7,
+     "octave": 1,
+     "gain": 0.16,
+     "decay": 0.6
+    },
+    {
+     "t": 25.6,
+     "degree": 0,
+     "octave": 1,
+     "gain": 0.2,
+     "decay": 0.4
+    },
+    {
+     "t": 37.6,
+     "degree": 7,
+     "octave": 0,
+     "gain": 0.3,
+     "decay": 0.25,
+     "dur": 9
+    },
+    {
+     "t": 63.2,
+     "degree": 0,
+     "octave": -1,
+     "gain": 0.35,
+     "decay": 0.2,
+     "dur": 9
+    },
+    {
+     "t": 74.2,
+     "degree": 0,
+     "octave": 3,
+     "gain": 0.2,
+     "decay": 0.6
+    },
+    {
+     "t": 80.8,
+     "degree": 7,
+     "octave": 2,
+     "gain": 0.18,
+     "decay": 0.5
+    }
+   ],
+   "drops": [
+    0.8
+   ],
+   "veena": [
+    {
+     "t": 31.4,
+     "notes": [
+      0,
+      4,
+      7,
+      12,
+      7,
+      4
+     ],
+     "gap": 0.32,
+     "gain": 0.32
+    },
+    {
+     "t": 33.6,
+     "notes": [
+      0,
+      7,
+      12,
+      14,
+      12
+     ],
+     "gap": 0.36,
+     "gain": 0.28
+    }
+   ],
+   "conch": [
+    {
+     "t": 63.6,
+     "dur": 4.2,
+     "gain": 0.3
+    }
+   ],
+   "reverb": 0.24,
+   "fade_out": 3.0
+  }
+ }
+}

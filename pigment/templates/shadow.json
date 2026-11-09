@@ -1,0 +1,247 @@
+{
+ "pigment": "6.3",
+ "title": "To whom will you give me? (shadow theatre)",
+ "seed": 3,
+ "canvas": {
+  "width": 1280,
+  "height": 720,
+  "paper": "BLACK"
+ },
+ "render": {
+  "fps": 24,
+  "duration": 14.5,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "grain": 0.0
+ },
+ "stage": {
+  "mode": "full",
+  "lamp": [
+   660,
+   300
+  ],
+  "floor": 640,
+  "spread": 900,
+  "light": [
+   [
+    0,
+    0
+   ],
+   [
+    1.6,
+    1
+   ],
+   [
+    9.0,
+    1
+   ],
+   [
+    9.8,
+    0.6
+   ],
+   [
+    11.5,
+    0.85
+   ],
+   [
+    13.2,
+    0.85
+   ],
+   [
+    14.5,
+    0
+   ]
+  ],
+  "puppets": [
+   {
+    "type": "father",
+    "z": 0,
+    "made": {
+     "t0": 1.5,
+     "stagger": 0.42
+    },
+    "keys": [
+     {
+      "t": 0,
+      "x": 760,
+      "y": 640,
+      "scale": 1.45,
+      "flip": false,
+      "fupper": 0.08,
+      "ffore": -0.25,
+      "bupper": 0.18,
+      "bfore": -0.35,
+      "head": 0.0
+     },
+     {
+      "t": 8.0,
+      "flip": false
+     },
+     {
+      "t": 8.5,
+      "flip": true
+     },
+     {
+      "t": 8.6,
+      "fupper": 0.08,
+      "ffore": -0.25
+     },
+     {
+      "t": 9.1,
+      "fupper": -1.37,
+      "ffore": -0.1,
+      "head": 0.05
+     },
+     {
+      "t": 13.0,
+      "fupper": -0.8,
+      "ffore": -0.15
+     }
+    ]
+   },
+   {
+    "type": "boy",
+    "z": 1,
+    "made": {
+     "t0": 0.9,
+     "stagger": 0.42
+    },
+    "keys": [
+     {
+      "t": 0,
+      "x": 400,
+      "y": 640,
+      "scale": 1.55,
+      "fupper": -0.35,
+      "ffore": -0.35,
+      "bupper": 0.12,
+      "bfore": -0.15,
+      "head": 0.0
+     },
+     {
+      "t": 5.6,
+      "fupper": -0.35,
+      "ffore": -0.35
+     },
+     {
+      "t": 6.1,
+      "fupper": -0.9,
+      "ffore": -1.25,
+      "head": -0.12
+     },
+     {
+      "t": 7.3,
+      "fupper": -0.9,
+      "ffore": -1.25
+     },
+     {
+      "t": 7.9,
+      "fupper": -0.35,
+      "ffore": -0.35,
+      "head": 0.0
+     },
+     {
+      "t": 10.6,
+      "head": 0.0
+     },
+     {
+      "t": 11.6,
+      "head": -0.18
+     }
+    ]
+   },
+   {
+    "type": "yama",
+    "z": 2,
+    "holes_light_at": 12.4,
+    "keys": [
+     {
+      "t": 9.6,
+      "x": 1010,
+      "y": 730,
+      "scale": 2.0,
+      "flip": true,
+      "depth": 1.0,
+      "opacity": 0.0,
+      "fupper": -0.45,
+      "ffore": -1.15,
+      "staff": 1.6,
+      "bupper": 0.22,
+      "bfore": -0.5,
+      "head": 0.04
+     },
+     {
+      "t": 10.8,
+      "opacity": 1.0
+     },
+     {
+      "t": 13.0,
+      "x": 1070,
+      "y": 640,
+      "scale": 1.3,
+      "depth": 0.0
+     }
+    ]
+   }
+  ]
+ },
+ "text": [
+  {
+   "text": "नचिकेता",
+   "style": "title",
+   "x": 250,
+   "y": 110,
+   "t0": 1.2,
+   "t1": 5.2,
+   "size": 46,
+   "shade": 0.0,
+   "glow": 0.5
+  },
+  {
+   "text": "KAṬHA UPANIṢAD",
+   "style": "title_latin",
+   "x": 250,
+   "y": 158,
+   "t0": 1.6,
+   "t1": 5.2,
+   "size": 20,
+   "tracking": 8,
+   "shade": 0.0
+  }
+ ],
+ "subtitles": [
+  {
+   "text": "Father, to whom will you give me?",
+   "t0": 5.6,
+   "t1": 8.0
+  },
+  {
+   "text": "To Death I give you.",
+   "t0": 8.9,
+   "t1": 11.0
+  },
+  {
+   "text": "And Death came to the door.",
+   "t0": 11.8,
+   "t1": 13.8
+  }
+ ],
+ "audio": {
+  "narration": [
+   {
+    "t": 5.6,
+    "text": "Father, to whom will you give me?",
+    "lang": "en"
+   },
+   {
+    "t": 8.9,
+    "text": "To Death I give you.",
+    "lang": "en"
+   }
+  ]
+ }
+}

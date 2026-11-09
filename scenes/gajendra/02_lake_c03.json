@@ -1,0 +1,574 @@
+{
+ "pigment": "6.3",
+ "title": "Gajendra Moksha 2: Suddenly, a crocodile seized his leg.",
+ "seed": 41,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "import": "../lib/characters.json",
+ "render": {
+  "fps": 24,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "tail": 1.0,
+  "camera": [
+   [
+    1.04,
+    0.42,
+    0.56
+   ],
+   [
+    1.1,
+    0.38,
+    0.6
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "far"
+  },
+  {
+   "name": "lines"
+  },
+  {
+   "name": "gajendra",
+   "pivot": [
+    470,
+    400
+   ],
+   "sway": {
+    "amp": [
+     2.5,
+     1.0
+    ],
+    "period": 1.7,
+    "rot": 0.008,
+    "phase": 3.1,
+    "t0": "cue:c03"
+   }
+  },
+  {
+   "name": "herd",
+   "pivot": [
+    1000,
+    440
+   ],
+   "move": [
+    {
+     "t0": "cue:c05",
+     "t1": "cue:c05.end+1.5",
+     "dx": 520,
+     "dy": -18
+    }
+   ]
+  },
+  {
+   "name": "lotus"
+  },
+  {
+   "name": "makara",
+   "sway": {
+    "amp": [
+     3,
+     1.5
+    ],
+    "period": 1.7,
+    "rot": 0.01,
+    "t0": "cue:c03"
+   }
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       10,
+       12,
+       32
+      ],
+      [
+       24,
+       22,
+       58
+      ],
+      [
+       58,
+       40,
+       84
+      ]
+     ],
+     "curve": 1.5,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "name": "water",
+   "start": 0.4,
+   "items": [
+    {
+     "type": "water",
+     "rect": [
+      -40,
+      480,
+      1320,
+      760
+     ],
+     "lines": 30,
+     "dur": 1.0,
+     "colors": [
+      [
+       30,
+       30,
+       70
+      ],
+      [
+       8,
+       9,
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stars",
+   "start": 0.6,
+   "hands": 30,
+   "travel": 9000,
+   "items": [
+    {
+     "type": "stars",
+     "n": 110,
+     "region": [
+      0,
+      0,
+      1280,
+      260
+     ],
+     "size": [
+      0.6,
+      1.6
+     ],
+     "twinkle_every": 7
+    }
+   ]
+  },
+  {
+   "name": "hills",
+   "start": 0.8,
+   "hands": 2,
+   "layer": "far",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -30,
+       474
+      ],
+      [
+       140,
+       410
+      ],
+      [
+       260,
+       330
+      ],
+      [
+       360,
+       384
+      ],
+      [
+       470,
+       290
+      ],
+      [
+       590,
+       376
+      ],
+      [
+       700,
+       320
+      ],
+      [
+       840,
+       410
+      ],
+      [
+       980,
+       440
+      ],
+      [
+       1120,
+       416
+      ],
+      [
+       1310,
+       460
+      ]
+     ],
+     "smooth": 8,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       150,
+       140,
+       220
+      ],
+      "glow": 0.04,
+      "opacity": 0.6
+     },
+     "speed": 900
+    }
+   ]
+  },
+  {
+   "name": "gajendra_here",
+   "start": 1.0,
+   "hands": 30,
+   "layer": "gajendra",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 470,
+     "y": 506,
+     "scale": 1.1,
+     "pose": "strain",
+     "variant": "plain",
+     "color": "GOLD",
+     "accent": [
+      255,
+      170,
+      200
+     ]
+    }
+   ]
+  },
+  {
+   "name": "herd_here",
+   "start": 1.0,
+   "hands": 40,
+   "layer": "herd",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 820,
+     "y": 492,
+     "scale": 0.56,
+     "pose": "stand",
+     "color": [
+      220,
+      190,
+      130
+     ],
+     "glow": 0.04
+    },
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 990,
+     "y": 488,
+     "scale": 0.5,
+     "pose": "stand",
+     "color": [
+      220,
+      190,
+      130
+     ],
+     "glow": 0.04
+    }
+   ]
+  },
+  {
+   "name": "lotus_here",
+   "start": 1.0,
+   "hands": 8,
+   "layer": "lotus",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 640,
+     "y": 600,
+     "variant": "bloom",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "accent": [
+      255,
+      170,
+      200
+     ],
+     "repeat": {
+      "n": 5,
+      "dx": 160,
+      "dy": 14,
+      "scale": 0.92
+     }
+    },
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 120,
+     "y": 640,
+     "variant": "pad",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "repeat": {
+      "n": 3,
+      "dx": 210,
+      "dy": -20
+     }
+    }
+   ]
+  },
+  {
+   "name": "makara_c03",
+   "start": "cue:c03",
+   "hands": 30,
+   "layer": "makara",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "crocodile",
+     "x": 250,
+     "y": 520,
+     "scale": 0.9,
+     "facing": 1,
+     "pose": "bite",
+     "color": [
+      140,
+      200,
+      170
+     ],
+     "accent": [
+      220,
+      255,
+      220
+     ]
+    }
+   ]
+  },
+  {
+   "name": "seasons_c04",
+   "start": "cue:c04",
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       14,
+       16,
+       36
+      ],
+      [
+       40,
+       46,
+       80
+      ],
+      [
+       70,
+       80,
+       110
+      ]
+     ],
+     "dur": 2.0,
+     "direction": "right"
+    },
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       16,
+       20,
+       46
+      ],
+      [
+       48,
+       60,
+       104
+      ],
+      [
+       110,
+       124,
+       160
+      ]
+     ],
+     "dur": 2.0,
+     "direction": "right",
+     "edge": 120
+    },
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       12,
+       14,
+       34
+      ],
+      [
+       26,
+       26,
+       60
+      ],
+      [
+       60,
+       44,
+       86
+      ]
+     ],
+     "dur": 2.0,
+     "direction": "right"
+    }
+   ],
+   "hands": 1,
+   "pause": 0.9
+  }
+ ],
+ "notes": "drafted by `pigment draft`; refine freely",
+ "ripples": [
+  {
+   "x": 330,
+   "y": 512,
+   "t0": "cue:c03+0.4",
+   "every": 0.5,
+   "r": 80,
+   "n": 4,
+   "spread": 70,
+   "strength": 0.55,
+   "t1": "cue:c05.end+2"
+  }
+ ],
+ "air": [
+  {
+   "style": "rain",
+   "n": 220,
+   "region": [
+    -40,
+    -20,
+    1320,
+    720
+   ],
+   "vel": [
+    -40,
+    560
+   ],
+   "color": [
+    170,
+    190,
+    235
+   ],
+   "strength": 0.4,
+   "length": 22,
+   "t0": "cue:c04",
+   "t1": "cue:c04+2.4",
+   "fade": 0.7
+  },
+  {
+   "style": "snow",
+   "n": 160,
+   "region": [
+    0,
+    0,
+    1280,
+    480
+   ],
+   "vel": [
+    6,
+    30
+   ],
+   "size": 2.0,
+   "strength": 0.9,
+   "t0": "cue:c04+2.4",
+   "t1": "cue:c04.end+0.8",
+   "fade": 0.8
+  },
+  {
+   "n": 40,
+   "color": [
+    255,
+    190,
+    210
+   ],
+   "region": [
+    0,
+    160,
+    1280,
+    480
+   ],
+   "vel": [
+    -10,
+    9
+   ],
+   "spread": 6,
+   "size": 1.4,
+   "strength": 1.0,
+   "t0": "cue:c04.end",
+   "t1": "cue:c05.end+2"
+  }
+ ],
+ "opacity": [
+  {
+   "layer": "herd",
+   "t0": "cue:c05+0.8",
+   "t1": "cue:c05.end+1.5",
+   "to": 0.0
+  }
+ ],
+ "pools": [
+  {
+   "rect": [
+    -40,
+    482,
+    1320,
+    760
+   ],
+   "strength": 0.45,
+   "t0": 0.6
+  }
+ ]
+}

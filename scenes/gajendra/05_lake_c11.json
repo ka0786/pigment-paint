@@ -1,0 +1,371 @@
+{
+ "pigment": "6.3",
+ "title": "Gajendra Moksha 5: And dawn came quietly over the lake.",
+ "seed": 44,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "import": "../lib/characters.json",
+ "render": {
+  "fps": 24,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "tail": 1.0,
+  "camera": [
+   [
+    1.06,
+    0.48,
+    0.56
+   ],
+   [
+    1.0,
+    0.5,
+    0.5
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "far"
+  },
+  {
+   "name": "lines"
+  },
+  {
+   "name": "gajendra",
+   "pivot": [
+    470,
+    410
+   ],
+   "gestures": [
+    {
+     "g": "bow",
+     "t": "cue:c11+1.0",
+     "dur": 2.6
+    }
+   ]
+  },
+  {
+   "name": "lotus"
+  },
+  {
+   "name": "sun"
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       30,
+       34,
+       80
+      ],
+      [
+       120,
+       90,
+       140
+      ],
+      [
+       255,
+       178,
+       128
+      ]
+     ],
+     "curve": 1.5,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "name": "water",
+   "start": 0.4,
+   "items": [
+    {
+     "type": "water",
+     "rect": [
+      -40,
+      480,
+      1320,
+      760
+     ],
+     "lines": 30,
+     "dur": 1.0,
+     "colors": [
+      [
+       30,
+       30,
+       70
+      ],
+      [
+       8,
+       9,
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hills",
+   "start": 0.8,
+   "hands": 2,
+   "layer": "far",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -30,
+       474
+      ],
+      [
+       140,
+       410
+      ],
+      [
+       260,
+       330
+      ],
+      [
+       360,
+       384
+      ],
+      [
+       470,
+       290
+      ],
+      [
+       590,
+       376
+      ],
+      [
+       700,
+       320
+      ],
+      [
+       840,
+       410
+      ],
+      [
+       980,
+       440
+      ],
+      [
+       1120,
+       416
+      ],
+      [
+       1310,
+       460
+      ]
+     ],
+     "smooth": 8,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       150,
+       140,
+       220
+      ],
+      "glow": 0.04,
+      "opacity": 0.6
+     },
+     "speed": 900
+    }
+   ]
+  },
+  {
+   "name": "gajendra_here",
+   "start": 0.6,
+   "hands": 30,
+   "layer": "gajendra",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 470,
+     "y": 506,
+     "scale": 1.1,
+     "pose": "raise",
+     "variant": "lotus",
+     "color": "GOLD",
+     "accent": [
+      255,
+      170,
+      200
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dawn_c11",
+   "start": "cue:c11",
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       30,
+       34,
+       80
+      ],
+      [
+       120,
+       90,
+       140
+      ],
+      [
+       255,
+       178,
+       128
+      ]
+     ],
+     "curve": 1.4,
+     "dur": 4.0,
+     "direction": "up"
+    }
+   ]
+  },
+  {
+   "name": "sun_c11sun",
+   "start": "cue:c11+1",
+   "hands": 8,
+   "layer": "sun",
+   "items": [
+    {
+     "type": "glow",
+     "center": [
+      640,
+      484
+     ],
+     "r": 90,
+     "ry": 40,
+     "profile": "soft",
+     "color": [
+      255,
+      190,
+      130
+     ],
+     "intensity": 0.5,
+     "dur": 4.0
+    }
+   ]
+  },
+  {
+   "name": "lotus_dawn",
+   "start": "cue:c11+0.6",
+   "hands": 6,
+   "layer": "lotus",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 720,
+     "y": 590,
+     "variant": "bloom",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "accent": [
+      255,
+      170,
+      200
+     ],
+     "repeat": {
+      "n": 4,
+      "dx": 150,
+      "dy": 16,
+      "scale": 0.92
+     }
+    },
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 140,
+     "y": 630,
+     "variant": "pad",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "repeat": {
+      "n": 3,
+      "dx": 190,
+      "dy": -14
+     }
+    }
+   ]
+  }
+ ],
+ "notes": "drafted by `pigment draft`; refine freely",
+ "pools": [
+  {
+   "rect": [
+    -40,
+    482,
+    1320,
+    760
+   ],
+   "strength": 0.45,
+   "t0": 0.6
+  }
+ ],
+ "flocks": [
+  {
+   "path": [
+    [
+     1300,
+     200
+    ],
+    [
+     900,
+     150
+    ],
+    [
+     400,
+     120
+    ],
+    [
+     -60,
+     90
+    ]
+   ],
+   "t0": "cue:c11+1.4",
+   "dur": 6.0,
+   "n": 5,
+   "size": 7,
+   "color": [
+    255,
+    214,
+    150
+   ],
+   "strength": 0.9
+  }
+ ]
+}

@@ -1,3 +1,4 @@
+import math
 """
 pigment.fast — compiled dab kernels (numba). A stroke's dabs for one frame are laid in a single call
 instead of one Python call per dab. Same maths as the Python media in tools.py, so results match.
@@ -189,6 +190,39 @@ def tonemap(X, grain, out, white):
     for y in prange(H):
         for x in range(W):
             r = X[y, x, 0]; g = X[y, x, 1]; b = X[y, x, 2]
+            m = max(r, max(g, b))
+            if m > 0.8:
+                mm = 0.8 + 0.2 * (1.0 - np.exp(-(m - 0.8) / 0.2))
+                k = mm / m
+                r *= k; g *= k; b *= k
+                if m > 1.0:
+                    w = (m - 1.0) / (m - 1.0 + white)
+                    r += (mm - r) * w; g += (mm - g) * w; b += (mm - b) * w
+            gr = grain[y, x]
+            out[y, x, 0] = min(255, max(0, int(r * 255.0 + gr + 0.5)))
+            out[y, x, 1] = min(255, max(0, int(g * 255.0 + gr + 0.5)))
+            out[y, x, 2] = min(255, max(0, int(b * 255.0 + gr + 0.5)))
+
+
+@njit(cache=True, fastmath=True, nogil=True, parallel=True)
+def tonemap_cam(X, grain, out, white, z, x0, y0):
+    """v4.4: tonemap fused with the camera crop+zoom. Each output pixel samples the float frame at
+    (x/z + x0, y/z + y0) bilinearly (edges reflected like the old uint8 warp), then tonemaps and adds grain at
+    the output pixel, so grain is never interpolated and the full-frame uint8 warp disappears."""
+    H, W = grain.shape
+    iz = 1.0 / z
+    for y in prange(H):
+        v = (y + 0.0) * iz + y0
+        iv = int(math.floor(v)); fv = v - iv
+        va = min(max(iv, 0), H - 1); vb = min(max(iv + 1, 0), H - 1)
+        for x in range(W):
+            u = (x + 0.0) * iz + x0
+            iu = int(math.floor(u)); fu = u - iu
+            ua = min(max(iu, 0), W - 1); ub = min(max(iu + 1, 0), W - 1)
+            w00 = (1 - fu) * (1 - fv); w01 = fu * (1 - fv); w10 = (1 - fu) * fv; w11 = fu * fv
+            r = X[va, ua, 0] * w00 + X[va, ub, 0] * w01 + X[vb, ua, 0] * w10 + X[vb, ub, 0] * w11
+            g = X[va, ua, 1] * w00 + X[va, ub, 1] * w01 + X[vb, ua, 1] * w10 + X[vb, ub, 1] * w11
+            b = X[va, ua, 2] * w00 + X[va, ub, 2] * w01 + X[vb, ua, 2] * w10 + X[vb, ub, 2] * w11
             m = max(r, max(g, b))
             if m > 0.8:
                 mm = 0.8 + 0.2 * (1.0 - np.exp(-(m - 0.8) / 0.2))

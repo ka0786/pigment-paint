@@ -23,7 +23,21 @@ def balanced_split(workers, last_share=None):
     return acc
 
 
-def render_parallel(score, out, workers=2, threads=None, extra_args=()):
+def mem_available_gb():
+    try:
+        for ln in open("/proc/meminfo"):
+            if ln.startswith("MemAvailable:"): return int(ln.split()[1]) / 1048576
+    except OSError: pass
+    return None
+
+
+def render_parallel(score, out, workers=2, threads=None, extra_args=(), gb_per_worker=1.9):
+    # v4.4: the box is shared; when free memory cannot hold every worker (+ its encoder), use fewer
+    free = mem_available_gb()
+    if free is not None and workers > 1 and free < workers * gb_per_worker:
+        fit = max(1, int(free // gb_per_worker))
+        print(f"parallel: {free:.1f} GB free, {workers} workers need ~{workers * gb_per_worker:.1f} GB -> using {fit}", flush=True)
+        workers = fit
     # chunks go next to the output, on disk: /tmp is often RAM-backed, and two workers plus two encoders
     # at 1440p already need ~6 GB (a worker ~2 GB, an x264 ~1 GB)
     tmp = tempfile.mkdtemp(prefix=".pigment_par_", dir=os.path.dirname(os.path.abspath(out)) or ".")

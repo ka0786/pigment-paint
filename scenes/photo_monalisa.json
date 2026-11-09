@@ -1,7 +1,7 @@
 {
-  "canvas": {"width": 720, "height": 1080, "paper": [100, 86, 62], "seed": 7, "scale": 2},
+  "canvas": {"width": 720, "height": 1080, "paper": [100, 86, 62], "seed": 7},
   "render": {
-    "fps": 24, "tail": 4.0, "light": [-2.4, -1.4], "elev": 0.6,
+    "scale": 2, "fps": 24, "tail": 4.0, "light": [-2.4, -1.4], "elev": 0.6,
     "camera": [[1.0, 0.5, 0.5], [1.06, 0.5, 0.36]]
   },
   "passages": [

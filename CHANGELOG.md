@@ -1,3 +1,19 @@
+# pigment-paint 6.3.0
+
+The engine moves from v4.3 to v6.3.
+- One declarative scene file (JSON or YAML) with a validator: errors carry the JSON path, allowed values and a
+  did-you-mean. `pigment/schema/scene.schema.json` is the JSON Schema. Templates: luminous, shadow, minimal, narrated.
+- CLI: `validate`, `inspect`, `preview`, `render`, `catalog`, `new`, `schema`, `draft`, `score`, `mcp`. This replaces
+  the 0.4 commands `reference` and `check` (use `catalog` and `validate` / `inspect`).
+- MCP tools: `catalog`, `validate_scene`, `inspect_scene`, `preview_scene`, `render_scene`, `render_status`, `draft_film`.
+- Multi-scene films with crossfades and a per-scene render cache; timing taken from the words; burned-in captions
+  and an .srt; language variants per cue.
+- Shadow theatre (puppets, fast stage), creatures, characters, gestures, a procedural score (drone, bells, veena, rain).
+- No speech synthesis: films carry their words on screen over a score. A cue may take a `wav` you recorded.
+- Kept from 0.4: photo marks that reach past their ends (no holes at stroke starts), the look-ahead colour check in
+  photo plans, the asymmetric wingbeat, `walker(extra=)` for carried things.
+- Example films: `scenes/dhruva/`, `scenes/gajendra/`; `scenes/photo_monalisa.json` now sets `render.scale`.
+
 # Pigment engine v3.x
 
 ## v3.0 crisp core

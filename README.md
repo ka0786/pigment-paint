@@ -11,7 +11,7 @@ paint that has been laid down so far.
   <img src="docs/demos/tara.gif" width="480" alt="Tara and the Little Light: a firefly guides a lost rabbit home">
 </p>
 
-> Private preview, version 0.4.3. Interfaces may still change.
+> Private preview, version 6.3.0. Interfaces may still change.
 
 ## What it does
 
@@ -52,8 +52,8 @@ The first run compiles the numba kernels, so it takes a few extra seconds. For t
 Render a JSON scene to video, or to still frames at chosen seconds:
 
 ```bash
-.venv/bin/python run_scene.py scenes/hello.json hello.mp4
-.venv/bin/python run_scene.py scenes/hello.json out/hello 4,11
+.venv/bin/pigment-paint render scenes/hello.json hello.mp4
+.venv/bin/pigment-paint preview scenes/hello.json --at 4,11 --out out/hello
 ```
 
 Run a Python score:
@@ -181,16 +181,19 @@ An agent's loop is: read the scene format, write a scene, check it, look at stil
 ### Command line
 
 ```bash
-pigment-paint reference                                 # the JSON scene format
-pigment-paint check scenes/hello.json                   # plan only: timeline and duration, or the error (JSON)
-pigment-paint preview scenes/hello.json out/hello --at 4,11
-pigment-paint render scenes/hello.json hello.mp4 --encode draft
-cat scene.json | pigment-paint check -                  # - reads the scene from stdin
+pigment-paint catalog                                   # every brush, medium, preset, puppet, font, field
+pigment-paint new my.json --template luminous           # or shadow, minimal, narrated
+pigment-paint validate my.json                          # errors with the JSON path, allowed values, did-you-mean
+pigment-paint inspect my.json                           # timeline, duration, estimated render cost
+pigment-paint preview my.json --at 4,11 --out previews  # stills to look at
+pigment-paint render my.json out.mp4 --scale 2 --workers auto
+pigment-paint draft stories/gajendra.txt -o scenes/my_film/   # a story -> a film file + one scene per setting
 ```
 
-`check` exits with status 1 and `{"ok": false, "error": ...}` when the scene is wrong. `render` prints
-`{"path", "duration", "seconds"}`. Progress goes to stderr, so stdout is always clean JSON. Relative image paths
-resolve from the scene file's folder (the current folder for stdin); `--base` overrides that.
+Every command takes `--json` (machine output on stdout, progress on stderr). Exit codes: 0 ok, 1 invalid
+scene, 2 usage or file error, 3 render failure. [AGENTS.md](AGENTS.md) is the full guide to the scene format:
+layers, lights, figures, creatures, shadow puppets, multi-scene films, timing from the words, captions and the
+procedural score.
 
 ### MCP server
 
@@ -209,14 +212,16 @@ For Claude Desktop or any other MCP client, add to its config:
 
 | Tool | What it does |
 |---|---|
-| `scene_reference()` | the JSON scene format |
-| `check_scene(scene, base_dir)` | plans without painting; returns `ok`, `duration`, `strokes` and the passage `timeline`, or the `error` to fix |
-| `preview_scene(scene, times, base_dir)` | paints up to each time and returns the stills as images, so the agent can see its work |
-| `render_scene(scene, out_path, base_dir, scale, encode)` | renders the film to an mp4; returns `path`, `duration` and render `seconds` |
+| `catalog()` | everything a scene can use, with every field and its default |
+| `validate_scene(scene, base_dir, strict)` | errors and warnings with the JSON path of each bad field |
+| `inspect_scene(scene, base_dir, scale)` | passages, cues, lights, duration, estimated render seconds |
+| `preview_scene(scene, at, ...)` | paints up to each time and returns the stills as images, so the agent can see its work |
+| `render_scene(scene, out, scale, workers, wait)` | renders the film; a background job by default |
+| `render_status(job)` | running / done / failed, output path, timing |
+| `draft_film(out_dir, story or beats)` | drafts a whole film from a story, locally |
 
-Scenes are passed inline as JSON objects. `base_dir` is the folder that relative image paths (photo items)
-resolve from. Previews take seconds; a full render takes from seconds to minutes, so set your client's tool
-timeout accordingly for long or 2x scenes.
+A `scene` is a path or the scene object itself. `base_dir` is the folder that relative paths inside an inline
+scene resolve from.
 
 ## Examples
 
@@ -228,7 +233,10 @@ timeout accordingly for long or 2x scenes.
 | `scores/tara_firefly.py` | *Tara and the Little Light*, a 53-second bedtime story |
 | `scores/twinkle_star.py` | *Twinkle, Twinkle, Little Star*: each line of the rhyme on screen with its own painted beat; `scripts/twinkle_film.sh` renders it and adds a music-box tune, one phrase per line (`sound/twinkle_sound.py`) |
 | `scores/nachiketa_intro.py`, `scores/nachiketa.py` | *Nachiketa* (Katha Upanishad): a 12-second brush-written intro and the 72-second film; `scripts/nachiketa_film.sh` renders both in parallel, crossfades them and adds the score from `sound/nachiketa_sound.py` (tanpura, wind and bells, all synthesised) |
-| `scores/*_test.py` | ribbons, figures, poses, birds, walk cycles, trees, painter checks, and `agent_test.py` for the CLI and MCP server |
+| `scenes/dhruva/dhruva.json` | *Dhruva*: a five-scene film written only as scene files (palace, forest, seasons, Vishnu, the pole star), with captions and a synthesised score |
+| `scenes/gajendra/gajendra.json` | *Gajendra*: five scenes drafted from `stories/gajendra.txt` with `pigment-paint draft`, then refined; English and Hindi captions |
+| `scenes/ex_shadow.json`, `scores/shadow_theatre.py` | shadow puppets behind a lit cloth |
+| `scores/*_test.py`, `tests/` | ribbons, figures, poses, birds, walk cycles, trees, painter checks; `pytest tests` runs the suite with golden frames |
 
 ## Performance
 

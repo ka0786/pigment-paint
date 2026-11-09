@@ -1,0 +1,321 @@
+{
+ "pigment": "6.3",
+ "title": "Gajendra Moksha",
+ "render": {
+  "scale": 2,
+  "encode": "delivery"
+ },
+ "timing": {
+  "mode": "narration",
+  "pad": 0.9,
+  "lead": 1.4,
+  "tail": 2.0
+ },
+ "sequence": [
+  {
+   "scene": "01_lake_c01.json"
+  },
+  {
+   "scene": "02_lake_c03.json",
+   "xfade": 1.0
+  },
+  {
+   "scene": "03_lake_c06.json",
+   "xfade": 1.0
+  },
+  {
+   "scene": "04_lake_c08.json",
+   "xfade": 1.0
+  },
+  {
+   "scene": "05_lake_c11.json",
+   "xfade": 1.0
+  }
+ ],
+ "audio": {
+  "lang": "en",
+  "loudness": -14.5,
+  "duck": 0.6,
+  "captions": {
+   "style": "luminous",
+   "size": 26
+  },
+  "narration": [
+   {
+    "id": "c01",
+    "scene": 0,
+    "text": "High on Mount Trikuta lay a lake of lotuses.",
+    "langs": {
+     "hi": {
+      "text": "त्रिकूट पर्वत पर कमलों से भरी एक झील थी।",
+      "dur": 3.2
+     }
+    },
+    "dur": 3.329
+   },
+   {
+    "id": "c02",
+    "scene": 0,
+    "text": "There Gajendra, king of the elephants, came to bathe with his herd.",
+    "langs": {
+     "hi": {
+      "text": "वहाँ गजराज गजेन्द्र अपने झुंड के साथ नहाने आए।",
+      "dur": 3.329
+     }
+    },
+    "dur": 4.638
+   },
+   {
+    "id": "c03",
+    "scene": 1,
+    "text": "Suddenly, a crocodile seized his leg.",
+    "langs": {
+     "hi": {
+      "text": "अचानक एक मगरमच्छ ने उनका पैर पकड़ लिया।",
+      "dur": 3.241
+     }
+    },
+    "dur": 2.063,
+    "pause": 1.2
+   },
+   {
+    "id": "c04",
+    "scene": 1,
+    "text": "They struggled through the seasons, for a thousand years.",
+    "langs": {
+     "hi": {
+      "text": "ऋतुएँ बदलती रहीं, और हज़ार बरस तक संघर्ष चलता रहा।",
+      "dur": 4.177
+     }
+    },
+    "dur": 3.049,
+    "pause": 1.0
+   },
+   {
+    "id": "c05",
+    "scene": 1,
+    "text": "One by one, his herd turned away and left him.",
+    "langs": {
+     "hi": {
+      "text": "एक-एक करके उनका झुंड उन्हें छोड़कर चला गया।",
+      "dur": 3.569
+     }
+    },
+    "dur": 3.162
+   },
+   {
+    "id": "c06",
+    "scene": 2,
+    "text": "Alone and weary, he lifted a lotus in his trunk, and prayed.",
+    "langs": {
+     "hi": {
+      "text": "थके और अकेले गजेन्द्र ने सूँड में कमल उठाया, और प्रार्थना की।",
+      "dur": 5.249
+     }
+    },
+    "dur": 4.048,
+    "pause": 1.2
+   },
+   {
+    "id": "c07",
+    "scene": 2,
+    "text": "ॐ नमो भगवते तस्मै",
+    "lang": "sa",
+    "translit": "oṃ namo bhagavate tasmai",
+    "pause": 1.0,
+    "gloss": "Om, I bow to that Lord",
+    "dur": 2.551,
+    "speaker": "gajendra"
+   },
+   {
+    "id": "c08",
+    "scene": 3,
+    "text": "And the Lord came, swift as light, upon Garuda.",
+    "langs": {
+     "hi": {
+      "text": "तब भगवान, प्रकाश की तरह, गरुड़ पर आए।",
+      "dur": 2.871
+     }
+    },
+    "dur": 3.349,
+    "pause": 1.2
+   },
+   {
+    "id": "c09",
+    "scene": 3,
+    "text": "With his discus, he set the elephant free.",
+    "langs": {
+     "hi": {
+      "text": "अपने चक्र से उन्होंने गजेन्द्र को मुक्त किया।",
+      "dur": 3.323
+     }
+    },
+    "dur": 2.552
+   },
+   {
+    "id": "c10",
+    "scene": 3,
+    "text": "The crocodile was freed too, and rose as a gandharva.",
+    "langs": {
+     "hi": {
+      "text": "मगरमच्छ भी मुक्त हुआ, और गंधर्व बनकर उठा।",
+      "dur": 3.344
+     }
+    },
+    "dur": 3.094
+   },
+   {
+    "id": "c11",
+    "scene": 4,
+    "text": "And dawn came quietly over the lake.",
+    "langs": {
+     "hi": {
+      "text": "और झील पर धीरे से भोर हुई।",
+      "dur": 2.245
+     }
+    },
+    "dur": 2.415,
+    "pause": 1.2
+   }
+  ],
+  "score": {
+   "tonic": "C#3",
+   "seed": 9,
+   "drone": [
+    [
+     0,
+     0
+    ],
+    [
+     1.4,
+     0.3
+    ],
+    [
+     "cue:c03",
+     0.3
+    ],
+    [
+     "cue:c03+1",
+     0.36
+    ],
+    [
+     "cue:c06",
+     0.32
+    ],
+    [
+     "cue:c08",
+     0.45
+    ],
+    [
+     "cue:c11",
+     0.38
+    ]
+   ],
+   "reverb": 0.24,
+   "fade_out": 3.0,
+   "bells": [
+    {
+     "t": 0.9,
+     "degree": 0,
+     "octave": 2,
+     "gain": 0.2,
+     "decay": 0.5
+    },
+    {
+     "t": "cue:c07",
+     "degree": 7,
+     "octave": 1,
+     "gain": 0.2,
+     "decay": 0.5
+    },
+    {
+     "t": "cue:c09.end",
+     "degree": 0,
+     "octave": 2,
+     "gain": 0.2,
+     "decay": 0.6
+    },
+    {
+     "t": "cue:c11+1",
+     "degree": 7,
+     "octave": 2,
+     "gain": 0.16,
+     "decay": 0.6
+    }
+   ],
+   "drops": [
+    "cue:c01+0.5",
+    "cue:c02+1.2",
+    "cue:c02+2.4",
+    "cue:c03"
+   ],
+   "conch": [
+    {
+     "t": "cue:c08",
+     "dur": 3.6,
+     "gain": 0.28
+    }
+   ],
+   "rain": [
+    [
+     "cue:c04",
+     0.0
+    ],
+    [
+     "cue:c04+0.8",
+     0.45
+    ],
+    [
+     "cue:c04+3",
+     0.4
+    ],
+    [
+     "cue:c04+3.8",
+     0.0
+    ]
+   ],
+   "wind": [
+    [
+     "cue:c04+3",
+     0.0
+    ],
+    [
+     "cue:c04+4",
+     0.06
+    ],
+    [
+     "cue:c04+7",
+     0.05
+    ],
+    [
+     "cue:c04+8",
+     0.0
+    ]
+   ],
+   "birds": [
+    [
+     "cue:c11",
+     0.0
+    ],
+    [
+     "cue:c11+1.5",
+     0.5
+    ]
+   ],
+   "veena": [
+    {
+     "t": "cue:c06+1.5",
+     "notes": [
+      0,
+      4,
+      7,
+      12,
+      7
+     ],
+     "gap": 0.36,
+     "gain": 0.26
+    }
+   ]
+  }
+ }
+}

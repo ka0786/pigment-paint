@@ -7,3 +7,6 @@ dist/
 bench/
 out/
 *.mp4
+mcp_work/
+prev/
+previews/

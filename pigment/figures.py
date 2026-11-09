@@ -30,6 +30,7 @@ SS = 3          # the silhouette is rasterised at 3x logical so its edges and sh
 
 
 class Figure:
+    _n = 0                                                # passage-name counter
     def __init__(self):
         self.parts = []
 
@@ -145,7 +146,8 @@ class Figure:
         inside = U > 0.5
         core = ndi.binary_erosion(inside, iterations=int(0.8 * SS))
         s = scale
-        name = "fig%d_%d" % (id(self) % 9973, int(t0 * 100))
+        Figure._n += 1                                    # v4.4: deterministic, collision-free (was id(self))
+        name = "fig%d_%d" % (Figure._n, int(t0 * 100))
         # 1. body tone: broad strokes along the form
         with p.passage(name + "_body", start=t0, hands=hands, layer=layer, pause=0.01):
             for a in self._wrap_strokes(inside, gx, gy, org, rng, 3.0 * s, 34 * s):
@@ -256,6 +258,9 @@ def standing(x, gy, s=1.0, facing=1, step=0.0, arm=0.0, knee=(0.0, 0.0)):
 SKIN = dict(shadow=(9, 8, 14), body=(26, 20, 26), lit=(200, 128, 78), rim=(255, 190, 120))
 DHOTI = dict(shadow=(30, 18, 16), body=(78, 48, 34), lit=(214, 146, 82), rim=(255, 204, 140))
 SHAWL = dict(shadow=(16, 12, 20), body=(36, 28, 38), lit=(176, 128, 96), rim=(255, 210, 160))
+# v6.3: skin for a figure modelled region by region (a face next to a lit robe). SKIN's near-black body is the udbhava
+# silhouette look; as one region among bright ones it reads as a dark hole for a face (Narada in Dhruva v6.3).
+SKIN_LIT = dict(shadow=(82, 48, 36), body=(164, 104, 70), lit=(232, 168, 118), rim=(255, 214, 168))
 
 
 def seated_dressed(x, gy, s=1.0, facing=1):

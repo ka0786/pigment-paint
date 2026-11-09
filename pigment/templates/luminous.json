@@ -1,0 +1,365 @@
+{
+ "pigment": "6.3",
+ "title": "The lamp (tamaso mā jyotir gamaya)",
+ "seed": 7,
+ "canvas": {
+  "width": 1280,
+  "height": 720,
+  "paper": "NIGHT"
+ },
+ "render": {
+  "fps": 24,
+  "tail": 2.0,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "camera": [
+   [
+    1.0,
+    0.5,
+    0.5
+   ],
+   [
+    1.06,
+    0.52,
+    0.6
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "lines"
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky",
+   "start": 0.0,
+   "hands": 14,
+   "travel": 9000,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      500
+     ],
+     "colors": [
+      "SKY_TOP",
+      "SKY_LOW"
+     ],
+     "curve": 1.7,
+     "dur": 2.0
+    }
+   ]
+  },
+  {
+   "name": "earth",
+   "after": "sky",
+   "gap": -0.6,
+   "hands": 10,
+   "travel": 9000,
+   "items": [
+    {
+     "type": "wash",
+     "rect": [
+      -40,
+      494,
+      1320,
+      740
+     ],
+     "colors": [
+      [
+       46,
+       32,
+       62
+      ],
+      [
+       10,
+       9,
+       18
+      ]
+     ],
+     "step": 26,
+     "size": 36
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       60,
+       501
+      ],
+      [
+       400,
+       499
+      ],
+      [
+       800,
+       502
+      ],
+      [
+       1220,
+       500
+      ]
+     ],
+     "smooth": 10,
+     "brush": "Rigger",
+     "size": 1.0,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.05
+     },
+     "speed": 700,
+     "taper": [
+      0.05,
+      0.2
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stars",
+   "after": "sky",
+   "gap": -0.4,
+   "hands": 24,
+   "travel": 9000,
+   "items": [
+    {
+     "type": "stars",
+     "n": 70,
+     "region": [
+      20,
+      20,
+      1260,
+      330
+     ],
+     "twinkle_t0": 2.5
+    }
+   ]
+  },
+  {
+   "name": "boy",
+   "kind": "figure",
+   "preset": "seated_dressed",
+   "x": 560,
+   "ground": 500,
+   "scale": 1.0,
+   "facing": 1,
+   "light": [
+    1.0,
+    0.15
+   ],
+   "layer": "lines",
+   "start": 1.6,
+   "speed": 700,
+   "hands": 18
+  },
+  {
+   "name": "lamp",
+   "after": "boy",
+   "gap": 0.3,
+   "layer": "lines",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       650,
+       489
+      ],
+      [
+       655,
+       498
+      ],
+      [
+       673,
+       498
+      ],
+      [
+       678,
+       489
+      ]
+     ],
+     "smooth": 8,
+     "brush": "Rigger",
+     "size": 1.0,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.08
+     },
+     "speed": 120
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       649,
+       489
+      ],
+      [
+       679,
+       489
+      ]
+     ],
+     "brush": "Rigger",
+     "size": 0.8,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.05
+     },
+     "speed": 120
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       664,
+       487
+      ],
+      [
+       660,
+       480
+      ],
+      [
+       664,
+       469
+      ],
+      [
+       668,
+       480
+      ],
+      [
+       664,
+       487
+      ]
+     ],
+     "smooth": 8,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": "EMBER",
+      "glow": 0.5
+     },
+     "speed": 120
+    },
+    {
+     "type": "circle",
+     "center": [
+      664,
+      480
+     ],
+     "r": 22,
+     "brush": "Mop",
+     "size": 18,
+     "medium": {
+      "type": "Light",
+      "color": "EMBER",
+      "intensity": 0.06
+     },
+     "dur": 1.0
+    }
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "x": 664,
+   "y": 480,
+   "color": "EMBER",
+   "intensity": 0.9,
+   "radius": 70,
+   "after": "lamp",
+   "gap": 0.2,
+   "fade": 1.2,
+   "flicker": 0.3,
+   "casters": [
+    "lines"
+   ],
+   "ground": 502,
+   "pool": 0.1
+  }
+ ],
+ "twinkles": [
+  {
+   "x": 664,
+   "y": 479,
+   "color": "EMBER",
+   "radius": 5,
+   "after": "lamp",
+   "gap": 0.0,
+   "period": 0.9,
+   "amp": 0.5,
+   "strength": 0.6
+  }
+ ],
+ "air": [
+  {
+   "n": 30,
+   "color": [
+    255,
+    214,
+    160
+   ],
+   "region": [
+    0,
+    60,
+    1280,
+    500
+   ],
+   "vel": [
+    0,
+    -2.5
+   ],
+   "spread": 3,
+   "size": 0.7,
+   "strength": 0.35,
+   "t0": 2.0
+  }
+ ],
+ "text": [
+  {
+   "text": "तमसो मा ज्योतिर्गमय",
+   "style": "title",
+   "x": 640,
+   "y": 104,
+   "t0": 1.0,
+   "t1": 7.0
+  },
+  {
+   "text": "TAMASO MĀ JYOTIR GAMAYA",
+   "style": "title_latin",
+   "x": 640,
+   "y": 148,
+   "t0": 1.4,
+   "t1": 7.0,
+   "size": 20
+  }
+ ],
+ "subtitles": [
+  {
+   "text": "From darkness, lead me to light.",
+   "after": "lamp",
+   "gap": 0.4,
+   "dur": 3.0
+  }
+ ],
+ "audio": {
+  "narration": [
+   {
+    "t": 1.0,
+    "text": "tamaso mā jyotir gamaya",
+    "lang": "sa"
+   }
+  ]
+ }
+}

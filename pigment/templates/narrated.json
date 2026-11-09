@@ -1,0 +1,208 @@
+{
+ "pigment": "6.3",
+ "title": "narrated scene: the voiced lines set the timing; visuals start on their cues",
+ "seed": 11,
+ "timing": {
+  "mode": "narration",
+  "pad": 0.6,
+  "lead": 1.0,
+  "tail": 1.8
+ },
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "render": {
+  "fps": 24,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "camera": [
+   [
+    1.0,
+    0.5,
+    0.5
+   ],
+   [
+    1.06,
+    0.52,
+    0.56
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "far"
+  },
+  {
+   "name": "lines"
+  },
+  {
+   "name": "beast",
+   "pivot": [
+    470,
+    420
+   ],
+   "gestures": [
+    {
+     "g": "raise",
+     "t": "cue:c02+0.5",
+     "dur": 2.0
+    }
+   ]
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      "SKY_TOP",
+      "SKY_LOW"
+     ],
+     "curve": 1.7,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "name": "lake",
+   "start": 0.4,
+   "items": [
+    {
+     "type": "water",
+     "rect": [
+      -40,
+      480,
+      1320,
+      760
+     ],
+     "lines": 24,
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "name": "lotus",
+   "start": "cue:c01",
+   "hands": 4,
+   "layer": "lines",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "lotus",
+     "x": 760,
+     "y": 590,
+     "variant": "bloom",
+     "color": [
+      120,
+      200,
+      170
+     ],
+     "accent": [
+      255,
+      170,
+      200
+     ],
+     "repeat": {
+      "n": 3,
+      "dx": 160,
+      "dy": 14
+     }
+    }
+   ]
+  },
+  {
+   "name": "elephant",
+   "start": "cue:c02",
+   "hands": 30,
+   "layer": "beast",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 470,
+     "y": 506,
+     "pose": "raise",
+     "variant": "lotus",
+     "accent": [
+      255,
+      170,
+      200
+     ]
+    }
+   ]
+  },
+  {
+   "name": "light",
+   "start": "cue:c02.end",
+   "items": [
+    {
+     "type": "glow",
+     "center": [
+      900,
+      170
+     ],
+     "r": 60,
+     "color": [
+      255,
+      230,
+      190
+     ],
+     "intensity": 0.5,
+     "dur": 2.0
+    }
+   ]
+  }
+ ],
+ "pools": [
+  {
+   "rect": [
+    -40,
+    482,
+    1320,
+    760
+   ],
+   "strength": 0.45,
+   "t0": 0.6
+  }
+ ],
+ "ripples": [
+  {
+   "x": 520,
+   "y": 510,
+   "t0": "cue:c02+1",
+   "every": 1.2,
+   "r": 60,
+   "n": 2,
+   "spread": 80,
+   "strength": 0.35
+  }
+ ],
+ "audio": {
+  "loudness": -14.5,
+  "subtitles": true,
+  "narration": [
+   {
+    "id": "c01",
+    "text": "High on the mountain lay a lake of lotuses."
+   },
+   {
+    "id": "c02",
+    "text": "The elephant king lifted a lotus, and prayed.",
+    "speaker": "beast"
+   }
+  ]
+ }
+}

@@ -1,0 +1,102 @@
+{
+  "canvas": {
+    "width": 1280,
+    "height": 720,
+    "paper": "auto",
+    "seed": 21
+  },
+  "render": {
+    "fps": 24,
+    "tail": 3.0,
+    "light": [
+      -2.4,
+      -1.2
+    ],
+    "elev": 0.55,
+    "camera": [
+      [
+        1.0,
+        0.5,
+        0.5
+      ],
+      [
+        1.04,
+        0.48,
+        0.5
+      ]
+    ]
+  },
+  "passages": [
+    {
+      "name": "paint",
+      "start": 1.0,
+      "items": [
+        {
+          "type": "photo",
+          "image": "../refs/ref_two_birds.png",
+          "pickup": 0.1,
+          "layers": [
+            {
+              "radius": 22,
+              "threshold": 0,
+              "max_steps": 5,
+              "brush": "Flat",
+              "body": 0.15,
+              "seconds": 7.0
+            },
+            {
+              "radius": 11,
+              "threshold": 0.07,
+              "max_steps": 8,
+              "brush": "Filbert",
+              "body": 0.22,
+              "seconds": 8.0
+            },
+            {
+              "radius": 5.5,
+              "threshold": 0.09,
+              "max_steps": 12,
+              "brush": "Filbert",
+              "body": 0.28,
+              "seconds": 9.0
+            },
+            {
+              "radius": 2.8,
+              "threshold": 0.13,
+              "max_steps": 16,
+              "brush": "Round",
+              "body": 0.35,
+              "seconds": 10.0
+            }
+          ],
+          "spacing": 0.4
+        }
+      ]
+    },
+    {
+      "name": "signature",
+      "after": "paint-r2.8",
+      "gap": 0.3,
+      "items": [
+        {
+          "type": "handwriting",
+          "text": "pigment",
+          "x": 1150,
+          "y": 700,
+          "height": 18,
+          "brush": "Rigger",
+          "size": 0.9,
+          "medium": {
+            "type": "Gouache",
+            "color": [
+              235,
+              225,
+              200
+            ]
+          },
+          "speed": 160
+        }
+      ]
+    }
+  ]
+}

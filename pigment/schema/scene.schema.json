@@ -1,0 +1,5167 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://pigment.local/scene.schema.json",
+ "title": "pigment scene v6.3",
+ "type": "object",
+ "properties": {
+  "pigment": {
+   "type": "string",
+   "description": "spec version; marks a v6 scene"
+  },
+  "title": {
+   "type": "string",
+   "description": "free text"
+  },
+  "seed": {
+   "type": "integer",
+   "description": "master seed: every seed the spec does not set is derived from it"
+  },
+  "canvas": {
+   "$ref": "#/$defs/canvas"
+  },
+  "render": {
+   "$ref": "#/$defs/render"
+  },
+  "layers": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/layer"
+   },
+   "description": "sheets above the base, bottom to top"
+  },
+  "passages": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/passage"
+   },
+   "description": "the painting, in order"
+  },
+  "fades": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/fade"
+   },
+   "description": "erasure inside one render"
+  },
+  "opacity": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/opacity"
+   },
+   "description": "non-destructive layer dissolves"
+  },
+  "lights": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/light"
+   },
+   "description": "point lights acting on the paint"
+  },
+  "pools": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/pool"
+   },
+   "description": "still water reflecting the scene"
+  },
+  "ripples": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/ripple"
+   },
+   "description": "v6.3: rings spreading on water (a fish, a struggle, rain on a lake)"
+  },
+  "air": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/air"
+   },
+   "description": "drifting motes / embers"
+  },
+  "twinkles": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/twinkle"
+   },
+   "description": "breathing point lights"
+  },
+  "flocks": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/flock"
+   },
+   "description": "birds flying a path"
+  },
+  "walkers": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/walker"
+   },
+   "description": "a painted figure walking a path"
+  },
+  "text": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/text"
+   },
+   "description": "titles and captions"
+  },
+  "subtitles": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/subtitle"
+   },
+   "description": "subtitles (style 'subtitle', bottom centre)"
+  },
+  "stage": {
+   "$ref": "#/$defs/stage",
+   "description": "shadow-puppet theatre"
+  },
+  "audio": {
+   "$ref": "#/$defs/audio",
+   "description": "music + narration cues (muxed after render)"
+  },
+  "characters": {
+   "type": "object",
+   "additionalProperties": {
+    "oneOf": [
+     {
+      "$ref": "#/$defs/character_puppet"
+     },
+     {
+      "$ref": "#/$defs/character_figure"
+     },
+     {
+      "$ref": "#/$defs/character_creature"
+     }
+    ]
+   },
+   "description": "v6.2: characters this scene defines (name -> puppet | figure | creature); use the name like a built-in"
+  },
+  "notes": {
+   "description": "free-form notes, ignored"
+  },
+  "import": {
+   "description": "v6.3: character library file(s) (relative paths) whose 'characters' this scene can use, e.g. \"../lib/characters.json\""
+  },
+  "timing": {
+   "description": "v6.3: \"narration\" or {mode: narration, pad, lead, tail, lang}: the voiced lines set the length and the cue times"
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "canvas": {
+   "type": "object",
+   "properties": {
+    "width": {
+     "type": "integer",
+     "description": "logical width",
+     "default": 1280
+    },
+    "height": {
+     "type": "integer",
+     "description": "logical height",
+     "default": 720
+    },
+    "paper": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 255
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        {
+         "type": "string",
+         "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        {
+         "enum": [
+          "BLACK",
+          "CREAM",
+          "DAWN",
+          "EMBER",
+          "GOLD",
+          "INK",
+          "LEAF",
+          "MOON",
+          "NIGHT",
+          "PAPER",
+          "SKY_LOW",
+          "SKY_TOP",
+          "STAR",
+          "VIOLET",
+          "WHITE"
+         ]
+        }
+       ]
+      },
+      {
+       "const": "auto"
+      }
+     ],
+     "description": "ground colour; 'auto' = from the photo reference",
+     "default": [
+      236,
+      228,
+      210
+     ]
+    },
+    "seed": {
+     "type": "integer",
+     "description": "paper tooth seed (default: scene seed)"
+    }
+   },
+   "additionalProperties": false
+  },
+  "render": {
+   "type": "object",
+   "properties": {
+    "fps": {
+     "type": "integer",
+     "default": 24
+    },
+    "duration": {
+     "type": "number",
+     "description": "seconds (default: last event + tail)"
+    },
+    "tail": {
+     "type": "number",
+     "description": "seconds held after the last event",
+     "default": 3.0
+    },
+    "scale": {
+     "type": "integer",
+     "description": "supersampling: 1 = 1280x720, 2 = 2560x1440 (CLI --scale and env SCALE win)",
+     "default": 1
+    },
+    "light": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "raking light angle (radians) at start and end",
+     "default": [
+      -2.4,
+      -1.2
+     ]
+    },
+    "elev": {
+     "type": "number",
+     "description": "light elevation",
+     "default": 0.55
+    },
+    "glow_cap": {
+     "type": "number",
+     "description": "clamp on emitted light (6.0 in the Nachiketa films)",
+     "default": 9.0
+    },
+    "grain": {
+     "type": "number",
+     "description": "static film grain",
+     "default": 1.2
+    },
+    "white": {
+     "type": "number",
+     "description": "tonemap white point",
+     "default": 1.2
+    },
+    "bloom": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "6 bloom pyramid weights"
+    },
+    "camera": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "[[zoom, cx, cy], [zoom, cx, cy]] start -> end, cx/cy as 0..1 of the frame"
+    },
+    "encode": {
+     "enum": [
+      "delivery",
+      "master",
+      "draft",
+      "intermediate"
+     ],
+     "description": "x264 preset family",
+     "default": "delivery"
+    },
+    "out_size": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "resize the encode to [w, h]"
+    }
+   },
+   "additionalProperties": false
+  },
+  "layer": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "opacity": {
+     "type": "number",
+     "default": 1.0
+    },
+    "occlude": {
+     "enum": [
+      "silhouette"
+     ],
+     "description": "v6.2: moving sheets below pass behind this sheet's filled outlines (mist behind line figures)"
+    },
+    "move": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/move"
+     },
+     "description": "keyed moves of the whole sheet",
+     "default": []
+    },
+    "sway": {
+     "$ref": "#/$defs/sway",
+     "description": "living drift"
+    },
+    "pivot": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "pivot for scale/rot (logical)"
+    },
+    "gestures": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gesture"
+     },
+     "description": "v6.3: the whole sheet acts on cue: bow | nod | raise | turn_head (tilts about 'pivot')",
+     "default": []
+    },
+    "speak": {
+     "type": "number",
+     "description": "v6.3: how far the sheet tilts (radians) with a cue whose 'speaker' is this layer's name",
+     "default": 0.035
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "move": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "dur": {
+     "type": "number",
+     "default": 2.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "v6.3: end time instead of dur (e.g. 'cue:c09')"
+    },
+    "dx": {
+     "type": "number",
+     "description": "logical px"
+    },
+    "dy": {
+     "type": "number"
+    },
+    "scale": {
+     "type": "number"
+    },
+    "rot": {
+     "type": "number",
+     "description": "radians"
+    }
+   },
+   "additionalProperties": false
+  },
+  "sway": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "amp": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "px",
+     "default": [
+      0.0,
+      4.0
+     ]
+    },
+    "period": {
+     "type": "number",
+     "description": "s",
+     "default": 5.0
+    },
+    "rot": {
+     "type": "number",
+     "description": "radians",
+     "default": 0.0
+    },
+    "phase": {
+     "type": "number",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false
+  },
+  "passage": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "unique name; others refer to it"
+    },
+    "kind": {
+     "enum": [
+      "strokes",
+      "figure"
+     ],
+     "default": "strokes"
+    },
+    "start": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when that passage ends (default: the previous one)"
+    },
+    "with": {
+     "type": "string",
+     "description": "start with that passage"
+    },
+    "gap": {
+     "type": "number",
+     "default": 0.0
+    },
+    "hands": {
+     "type": "integer",
+     "description": "strokes painted at once",
+     "default": 1
+    },
+    "travel": {
+     "type": "number",
+     "description": "hand travel speed between strokes (px/s)",
+     "default": 900.0
+    },
+    "pause": {
+     "type": "number",
+     "description": "seconds between strokes",
+     "default": 0.05
+    },
+    "layer": {
+     "type": "string",
+     "description": "sheet to paint on (created if missing)"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "oneOf": [
+       {
+        "$ref": "#/$defs/item_circle"
+       },
+       {
+        "$ref": "#/$defs/item_creature"
+       },
+       {
+        "$ref": "#/$defs/item_glow"
+       },
+       {
+        "$ref": "#/$defs/item_glyphs"
+       },
+       {
+        "$ref": "#/$defs/item_gradient"
+       },
+       {
+        "$ref": "#/$defs/item_handwriting"
+       },
+       {
+        "$ref": "#/$defs/item_photo"
+       },
+       {
+        "$ref": "#/$defs/item_stars"
+       },
+       {
+        "$ref": "#/$defs/item_stroke"
+       },
+       {
+        "$ref": "#/$defs/item_tree"
+       },
+       {
+        "$ref": "#/$defs/item_twinkle"
+       },
+       {
+        "$ref": "#/$defs/item_wash"
+       },
+       {
+        "$ref": "#/$defs/item_water"
+       }
+      ]
+     },
+     "description": "strokes etc. (kind strokes)",
+     "default": []
+    },
+    "preset": {
+     "type": "string",
+     "description": "figure preset (seated, standing, seated_dressed) or a figure character",
+     "default": "seated"
+    },
+    "pose": {
+     "description": "figure character: {part: angle (radians)}"
+    },
+    "x": {
+     "type": "number",
+     "description": "figure: spine/feet x"
+    },
+    "ground": {
+     "type": "number",
+     "description": "figure: ground line y"
+    },
+    "scale": {
+     "type": "number",
+     "description": "figure size (1 = ~110 px seated, ~150 px standing)",
+     "default": 1.0
+    },
+    "facing": {
+     "enum": [
+      1,
+      -1
+     ],
+     "description": "1 right, -1 left",
+     "default": 1
+    },
+    "light": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "direction the form is lit from",
+     "default": [
+      1.0,
+      0.15
+     ]
+    },
+    "palette": {
+     "anyOf": [
+      {
+       "enum": [
+        "DHOTI",
+        "SHAWL",
+        "SKIN",
+        "SKIN_LIT"
+       ]
+      },
+      {
+       "type": "object"
+      }
+     ],
+     "description": "SKIN | DHOTI | SHAWL or {shadow, body, lit, rim, line}",
+     "default": "SKIN"
+    },
+    "speed": {
+     "type": "number",
+     "description": "stroke speed",
+     "default": 700
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "step": {
+     "type": "number",
+     "description": "standing: stride -1..1",
+     "default": 0.0
+    },
+    "arm": {
+     "type": "number",
+     "description": "standing: arm swing",
+     "default": 0.0
+    },
+    "knee": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "standing: knee flexion",
+     "default": [
+      0.0,
+      0.0
+     ]
+    },
+    "line": {
+     "type": "boolean",
+     "default": true
+    },
+    "rim": {
+     "type": "boolean",
+     "default": true
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "item_stroke": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "stroke"
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "description": "[[x, y], ...]"
+    },
+    "smooth": {
+     "type": "integer",
+     "description": "catmull-rom points per segment"
+    },
+    "closed": {
+     "type": "boolean",
+     "default": false
+    },
+    "brush": {
+     "enum": [
+      "Fan",
+      "Filbert",
+      "Flat",
+      "Knife",
+      "Mop",
+      "Rigger",
+      "Round",
+      "Sponge"
+     ],
+     "description": "brush name",
+     "default": "Round"
+    },
+    "size": {
+     "type": "number",
+     "description": "brush radius (logical px)",
+     "default": 2.0
+    },
+    "medium": {
+     "$ref": "#/$defs/medium",
+     "description": "what the brush carries"
+    },
+    "speed": {
+     "type": "number",
+     "description": "px per second",
+     "default": 240.0
+    },
+    "dur": {
+     "type": "number",
+     "description": "stroke duration (overrides speed)"
+    },
+    "at": {
+     "type": "number",
+     "description": "absolute start time; bypasses the hands"
+    },
+    "taper": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "pressure ramp in/out (fractions of the stroke)",
+     "default": [
+      0.1,
+      0.3
+     ]
+    },
+    "end_p": {
+     "type": "number",
+     "description": "pressure at the end",
+     "default": 0.2
+    },
+    "load": {
+     "type": "number",
+     "description": "paint load",
+     "default": 1.0
+    },
+    "dry": {
+     "type": "number",
+     "description": "how fast the load runs dry",
+     "default": 0.3
+    },
+    "drybrush": {
+     "type": "number",
+     "description": "skips on paper tooth",
+     "default": 0.0
+    },
+    "wobble": {
+     "type": "number",
+     "description": "hand wobble (px)",
+     "default": 0.5
+    },
+    "spacing": {
+     "type": "number",
+     "description": "dab spacing",
+     "default": 0.28
+    },
+    "radii": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "per-point radii"
+    },
+    "layer": {
+     "type": "string",
+     "description": "paint on this sheet (default: the passage's)"
+    },
+    "frac": {
+     "type": "boolean",
+     "description": "coordinates are 0..1 fractions",
+     "default": false
+    },
+    "repeat": {
+     "$ref": "#/$defs/repeat",
+     "description": "v6.2: n copies rotated about a point / stepped / scaled (spokes, rays, petals)"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "path",
+    "medium"
+   ]
+  },
+  "item_circle": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "circle"
+    },
+    "center": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "r": {
+     "type": "number"
+    },
+    "ry": {
+     "type": "number",
+     "description": "ellipse"
+    },
+    "from_deg": {
+     "type": "number",
+     "default": 0
+    },
+    "to_deg": {
+     "type": "number",
+     "default": 360
+    },
+    "n": {
+     "type": "integer",
+     "default": 48
+    },
+    "brush": {
+     "enum": [
+      "Fan",
+      "Filbert",
+      "Flat",
+      "Knife",
+      "Mop",
+      "Rigger",
+      "Round",
+      "Sponge"
+     ],
+     "description": "brush name",
+     "default": "Round"
+    },
+    "size": {
+     "type": "number",
+     "description": "brush radius (logical px)",
+     "default": 2.0
+    },
+    "medium": {
+     "$ref": "#/$defs/medium",
+     "description": "what the brush carries"
+    },
+    "speed": {
+     "type": "number",
+     "description": "px per second",
+     "default": 240.0
+    },
+    "dur": {
+     "type": "number",
+     "description": "stroke duration (overrides speed)"
+    },
+    "at": {
+     "type": "number",
+     "description": "absolute start time; bypasses the hands"
+    },
+    "taper": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "pressure ramp in/out (fractions of the stroke)",
+     "default": [
+      0.1,
+      0.3
+     ]
+    },
+    "end_p": {
+     "type": "number",
+     "description": "pressure at the end",
+     "default": 0.2
+    },
+    "load": {
+     "type": "number",
+     "description": "paint load",
+     "default": 1.0
+    },
+    "dry": {
+     "type": "number",
+     "description": "how fast the load runs dry",
+     "default": 0.3
+    },
+    "drybrush": {
+     "type": "number",
+     "description": "skips on paper tooth",
+     "default": 0.0
+    },
+    "wobble": {
+     "type": "number",
+     "description": "hand wobble (px)",
+     "default": 0.5
+    },
+    "spacing": {
+     "type": "number",
+     "description": "dab spacing",
+     "default": 0.28
+    },
+    "radii": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "per-point radii"
+    },
+    "layer": {
+     "type": "string",
+     "description": "paint on this sheet (default: the passage's)"
+    },
+    "frac": {
+     "type": "boolean",
+     "description": "coordinates are 0..1 fractions",
+     "default": false
+    },
+    "repeat": {
+     "$ref": "#/$defs/repeat",
+     "description": "v6.2: n copies rotated about a point / stepped / scaled (spokes, rays, petals)"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "center",
+    "r",
+    "medium"
+   ]
+  },
+  "item_handwriting": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "handwriting"
+    },
+    "text": {
+     "type": "string"
+    },
+    "x": {
+     "type": "number",
+     "description": "baseline left"
+    },
+    "y": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number",
+     "default": 40
+    },
+    "font": {
+     "enum": [
+      "astrology",
+      "cursive",
+      "cyrilc_1",
+      "cyrillic",
+      "futural",
+      "futuram",
+      "gothgbt",
+      "gothgrt",
+      "gothiceng",
+      "gothicger",
+      "gothicita",
+      "gothitt",
+      "greek",
+      "greekc",
+      "greeks",
+      "japanese",
+      "markers",
+      "mathlow",
+      "mathupp",
+      "meteorology",
+      "music",
+      "rowmand",
+      "rowmans",
+      "rowmant",
+      "scriptc",
+      "scripts",
+      "symbolic",
+      "timesg",
+      "timesi",
+      "timesib",
+      "timesr",
+      "timesrb"
+     ],
+     "description": "Hershey single-line font",
+     "default": "scripts"
+    },
+    "jitter": {
+     "type": "number",
+     "default": 0.1
+    },
+    "slant": {
+     "type": "number",
+     "default": 0.1
+    },
+    "brush": {
+     "enum": [
+      "Fan",
+      "Filbert",
+      "Flat",
+      "Knife",
+      "Mop",
+      "Rigger",
+      "Round",
+      "Sponge"
+     ],
+     "description": "brush name",
+     "default": "Round"
+    },
+    "size": {
+     "type": "number",
+     "description": "brush radius (logical px)",
+     "default": 2.0
+    },
+    "medium": {
+     "$ref": "#/$defs/medium",
+     "description": "what the brush carries"
+    },
+    "speed": {
+     "type": "number",
+     "description": "px per second",
+     "default": 240.0
+    },
+    "dur": {
+     "type": "number",
+     "description": "stroke duration (overrides speed)"
+    },
+    "at": {
+     "type": "number",
+     "description": "absolute start time; bypasses the hands"
+    },
+    "taper": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "pressure ramp in/out (fractions of the stroke)",
+     "default": [
+      0.1,
+      0.3
+     ]
+    },
+    "end_p": {
+     "type": "number",
+     "description": "pressure at the end",
+     "default": 0.2
+    },
+    "load": {
+     "type": "number",
+     "description": "paint load",
+     "default": 1.0
+    },
+    "dry": {
+     "type": "number",
+     "description": "how fast the load runs dry",
+     "default": 0.3
+    },
+    "drybrush": {
+     "type": "number",
+     "description": "skips on paper tooth",
+     "default": 0.0
+    },
+    "wobble": {
+     "type": "number",
+     "description": "hand wobble (px)",
+     "default": 0.5
+    },
+    "spacing": {
+     "type": "number",
+     "description": "dab spacing",
+     "default": 0.28
+    },
+    "radii": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "per-point radii"
+    },
+    "layer": {
+     "type": "string",
+     "description": "paint on this sheet (default: the passage's)"
+    },
+    "frac": {
+     "type": "boolean",
+     "description": "coordinates are 0..1 fractions",
+     "default": false
+    },
+    "repeat": {
+     "$ref": "#/$defs/repeat",
+     "description": "v6.2: n copies rotated about a point / stepped / scaled (spokes, rays, petals)"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "text",
+    "x",
+    "y",
+    "medium"
+   ]
+  },
+  "item_glyphs": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "glyphs"
+    },
+    "text": {
+     "type": "string",
+     "description": "word written by brush, in stroke order"
+    },
+    "font": {
+     "type": "string",
+     "default": "NotoSerifDevanagari.ttf"
+    },
+    "size": {
+     "type": "number",
+     "description": "px",
+     "default": 96
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "anchor": {
+     "type": "string",
+     "default": "mm"
+    },
+    "min_len": {
+     "type": "number",
+     "default": 3
+    },
+    "weight": {
+     "type": "number",
+     "description": "stroke width factor (classic: 1.3)",
+     "default": 1.0
+    },
+    "speed": {
+     "type": "number",
+     "default": 300
+    },
+    "medium": {
+     "$ref": "#/$defs/medium",
+     "description": "default Luminous GOLD glow 0.07 (classic 0.14)"
+    },
+    "style": {
+     "enum": [
+      "smooth",
+      "classic"
+     ],
+     "description": "v6.2 smooth: chained strokes, true letter width, no beads; classic = v6.0 tracing",
+     "default": "smooth"
+    },
+    "smoothing": {
+     "type": "number",
+     "description": "smooth: path smoothing strength",
+     "default": 1.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "text",
+    "x",
+    "y"
+   ]
+  },
+  "item_wash": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "wash"
+    },
+    "rect": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "[x0, y0, x1, y1]"
+    },
+    "colors": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+       },
+       {
+        "enum": [
+         "BLACK",
+         "CREAM",
+         "DAWN",
+         "EMBER",
+         "GOLD",
+         "INK",
+         "LEAF",
+         "MOON",
+         "NIGHT",
+         "PAPER",
+         "SKY_LOW",
+         "SKY_TOP",
+         "STAR",
+         "VIOLET",
+         "WHITE"
+        ]
+       }
+      ]
+     },
+     "description": "[top, bottom]"
+    },
+    "step": {
+     "type": "number",
+     "description": "row spacing",
+     "default": 30
+    },
+    "size": {
+     "type": "number",
+     "description": "brush radius",
+     "default": 44
+    },
+    "opacity": {
+     "type": "number",
+     "default": 0.85
+    },
+    "speed": {
+     "type": "number",
+     "default": 3600
+    },
+    "curve": {
+     "type": "number",
+     "description": "gradient exponent",
+     "default": 1.0
+    },
+    "brush": {
+     "enum": [
+      "Fan",
+      "Filbert",
+      "Flat",
+      "Knife",
+      "Mop",
+      "Rigger",
+      "Round",
+      "Sponge"
+     ],
+     "default": "Mop"
+    },
+    "wobble": {
+     "type": "number",
+     "default": 1.0
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "smooth": {
+     "type": "boolean",
+     "description": "v6.2: lay it as one smooth sweep (a 'gradient' item) instead of brush rows: no blotches",
+     "default": false
+    },
+    "dur": {
+     "type": "number",
+     "description": "smooth: sweep seconds",
+     "default": 2.5
+    },
+    "edge": {
+     "type": "number",
+     "description": "smooth: soft front width",
+     "default": 60.0
+    },
+    "streak": {
+     "type": "number",
+     "description": "smooth",
+     "default": 0.35
+    },
+    "direction": {
+     "enum": [
+      "down",
+      "up",
+      "right",
+      "left"
+     ],
+     "description": "smooth",
+     "default": "down"
+    },
+    "variation": {
+     "type": "number",
+     "description": "smooth",
+     "default": 0.0
+    },
+    "layer": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "rect",
+    "colors"
+   ]
+  },
+  "item_stars": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "stars"
+    },
+    "n": {
+     "type": "integer",
+     "default": 60
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "default: upper 60% of the frame"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": "STAR"
+    },
+    "size": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "radius range",
+     "default": [
+      0.6,
+      1.6
+     ]
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.12
+    },
+    "twinkle_every": {
+     "type": "integer",
+     "description": "every k-th star breathes (0 = none)",
+     "default": 5
+    },
+    "twinkle_t0": {
+     "type": "number",
+     "default": 0.0
+    },
+    "twinkle_strength": {
+     "type": "number",
+     "default": 0.3
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "item_tree": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "tree"
+    },
+    "base": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "foot of the trunk",
+     "default": [
+      640,
+      640
+     ]
+    },
+    "crown": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "[cx, cy, rx, ry]",
+     "default": [
+      640,
+      300,
+      440,
+      230
+     ]
+    },
+    "t0": {
+     "type": "number",
+     "description": "default: passage start"
+    },
+    "speed": {
+     "type": "number",
+     "description": "growth px/s",
+     "default": 80.0
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": "GOLD"
+    },
+    "leaf": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": "LEAF"
+    },
+    "blossom": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      225,
+      245,
+      255
+     ]
+    },
+    "n_leaves": {
+     "type": "integer",
+     "default": 700
+    },
+    "back_leaves": {
+     "type": "integer",
+     "default": 260
+    },
+    "blossoms": {
+     "type": "integer",
+     "default": 46
+    },
+    "width": {
+     "type": "number",
+     "default": 3.4
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.05
+    },
+    "n_att": {
+     "type": "integer",
+     "default": 900
+    },
+    "perch": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "[y, left_x, right_x]"
+    },
+    "roots": {
+     "type": "integer",
+     "default": 6
+    },
+    "twinkle": {
+     "type": "boolean",
+     "default": true
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type"
+   ]
+  },
+  "item_gradient": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "gradient"
+    },
+    "rect": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "[x0, y0, x1, y1]"
+    },
+    "colors": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+       },
+       {
+        "enum": [
+         "BLACK",
+         "CREAM",
+         "DAWN",
+         "EMBER",
+         "GOLD",
+         "INK",
+         "LEAF",
+         "MOON",
+         "NIGHT",
+         "PAPER",
+         "SKY_LOW",
+         "SKY_TOP",
+         "STAR",
+         "VIOLET",
+         "WHITE"
+        ]
+       }
+      ]
+     },
+     "description": "colour stops, top to bottom (2 or more)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "seconds the sweep takes",
+     "default": 2.5
+    },
+    "curve": {
+     "type": "number",
+     "description": "gradient exponent (1.7 for the udbhava sky)",
+     "default": 1.0
+    },
+    "opacity": {
+     "type": "number",
+     "default": 1.0
+    },
+    "edge": {
+     "type": "number",
+     "description": "width of the soft moving front (px)",
+     "default": 60.0
+    },
+    "streak": {
+     "type": "number",
+     "description": "bristle streaks in the front (0..1)",
+     "default": 0.35
+    },
+    "direction": {
+     "enum": [
+      "down",
+      "up",
+      "right",
+      "left"
+     ],
+     "description": "the way the sweep travels",
+     "default": "down"
+    },
+    "variation": {
+     "type": "number",
+     "description": "very low-frequency breath across the ground (0..1)",
+     "default": 0.0
+    },
+    "layer": {
+     "type": "string"
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "rect",
+    "colors"
+   ]
+  },
+  "item_creature": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "creature"
+    },
+    "preset": {
+     "type": "string",
+     "description": "deer | peacock | bird or a creature character"
+    },
+    "x": {
+     "type": "number",
+     "description": "feet / ground point x"
+    },
+    "y": {
+     "type": "number",
+     "description": "feet / ground point y"
+    },
+    "scale": {
+     "type": "number",
+     "default": 1.0
+    },
+    "facing": {
+     "enum": [
+      1,
+      -1
+     ],
+     "description": "1 right, -1 left",
+     "default": 1
+    },
+    "pose": {
+     "description": "a pose name of the creature or {group: angle}"
+    },
+    "variant": {
+     "type": "string",
+     "description": "peacock: closed | fan; bird: perched | flying"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "description": "line colour",
+     "default": "GOLD"
+    },
+    "accent": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "description": "eyes / spots / eye-feathers (default: color)"
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.06
+    },
+    "accent_glow": {
+     "type": "number",
+     "default": 0.22
+    },
+    "size": {
+     "type": "number",
+     "description": "line width factor",
+     "default": 1.0
+    },
+    "speed": {
+     "type": "number",
+     "description": "px/s",
+     "default": 260
+    },
+    "wobble": {
+     "type": "number",
+     "default": 0.15
+    },
+    "layer": {
+     "type": "string"
+    },
+    "at": {
+     "type": "number",
+     "description": "absolute start time of every stroke"
+    },
+    "repeat": {
+     "$ref": "#/$defs/repeat",
+     "description": "v6.2: copies (a herd, a row of birds)"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "preset",
+    "x",
+    "y"
+   ]
+  },
+  "item_water": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "water"
+    },
+    "rect": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "[x0, y0 (water line), x1, y1]"
+    },
+    "colors": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "array",
+        "items": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 255
+        },
+        "minItems": 3,
+        "maxItems": 3
+       },
+       {
+        "type": "string",
+        "pattern": "^#[0-9a-fA-F]{6}$"
+       },
+       {
+        "enum": [
+         "BLACK",
+         "CREAM",
+         "DAWN",
+         "EMBER",
+         "GOLD",
+         "INK",
+         "LEAF",
+         "MOON",
+         "NIGHT",
+         "PAPER",
+         "SKY_LOW",
+         "SKY_TOP",
+         "STAR",
+         "VIOLET",
+         "WHITE"
+        ]
+       }
+      ]
+     },
+     "description": "near the water line -> near the viewer",
+     "default": [
+      [
+       24,
+       30,
+       70
+      ],
+      [
+       8,
+       10,
+       26
+      ]
+     ]
+    },
+    "lines": {
+     "type": "integer",
+     "description": "shimmer lines (denser toward the horizon)",
+     "default": 26
+    },
+    "line_color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      190,
+      205,
+      255
+     ]
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.06
+    },
+    "opacity": {
+     "type": "number",
+     "default": 0.55
+    },
+    "dur": {
+     "type": "number",
+     "description": "s the water sweeps in",
+     "default": 2.0
+    },
+    "curve": {
+     "type": "number",
+     "default": 1.0
+    },
+    "edge": {
+     "type": "number",
+     "default": 30.0
+    },
+    "speed": {
+     "type": "number",
+     "description": "shimmer stroke speed",
+     "default": 900
+    },
+    "layer": {
+     "type": "string"
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "rect"
+   ]
+  },
+  "item_glow": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "glow"
+    },
+    "center": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2
+    },
+    "r": {
+     "type": "number",
+     "description": "radius where the light has fallen to about a third",
+     "default": 60
+    },
+    "ry": {
+     "type": "number",
+     "description": "ellipse"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": "DAWN"
+    },
+    "intensity": {
+     "type": "number",
+     "description": "emitted light at the heart",
+     "default": 0.5
+    },
+    "profile": {
+     "enum": [
+      "soft",
+      "gauss",
+      "ring"
+     ],
+     "description": "soft: bright heart, long tail; gauss; ring: a smooth band at r",
+     "default": "soft"
+    },
+    "width": {
+     "type": "number",
+     "description": "ring: band width (default 0.35 r)"
+    },
+    "hole": {
+     "type": "number",
+     "description": "0..1: dim the heart (a halo behind a head)",
+     "default": 0.0
+    },
+    "reach": {
+     "type": "number",
+     "description": "x r where the light reaches zero (smoothly)",
+     "default": 2.6
+    },
+    "dur": {
+     "type": "number",
+     "description": "seconds it swells in",
+     "default": 1.5
+    },
+    "layer": {
+     "type": "string"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "string"
+      }
+     ],
+     "description": "absolute start time (or 'cue:ID+s'); bypasses the hands"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "center"
+   ]
+  },
+  "item_twinkle": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "twinkle"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      210,
+      220,
+      255
+     ]
+    },
+    "radius": {
+     "type": "number",
+     "default": 2
+    },
+    "t0": {
+     "type": "number",
+     "default": 0
+    },
+    "period": {
+     "type": "number",
+     "default": 3
+    },
+    "amp": {
+     "type": "number",
+     "default": 0.7
+    },
+    "strength": {
+     "type": "number",
+     "default": 0.3
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "x",
+    "y"
+   ]
+  },
+  "item_photo": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "const": "photo"
+    },
+    "image": {
+     "type": "string",
+     "description": "reference image (relative to the scene)"
+    },
+    "layers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/photo_layer"
+     },
+     "description": "coarse to fine"
+    },
+    "pickup": {
+     "type": "number",
+     "default": 0.1
+    },
+    "spacing": {
+     "type": "number",
+     "default": 0.4
+    },
+    "overshoot": {
+     "type": "number",
+     "description": "radii each mark reaches past its ends",
+     "default": 0.6
+    },
+    "lights": {
+     "description": "{strength, twinkle, gap, hands} or false",
+     "default": {
+      "strength": 1.0
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "image",
+    "layers"
+   ]
+  },
+  "photo_layer": {
+   "type": "object",
+   "properties": {
+    "radius": {
+     "type": "number"
+    },
+    "size": {
+     "type": "number",
+     "description": "brush size as a share of the radius",
+     "default": 0.85
+    },
+    "threshold": {
+     "type": "number",
+     "default": 0.08
+    },
+    "max_steps": {
+     "type": "integer",
+     "default": 10
+    },
+    "brush": {
+     "enum": [
+      "Fan",
+      "Filbert",
+      "Flat",
+      "Knife",
+      "Mop",
+      "Rigger",
+      "Round",
+      "Sponge"
+     ],
+     "default": "Filbert"
+    },
+    "body": {
+     "type": "number",
+     "default": 0.7
+    },
+    "seconds": {
+     "type": "number",
+     "default": 8.0
+    },
+    "overlap": {
+     "type": "number",
+     "default": -0.6
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "radius"
+   ]
+  },
+  "medium": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "Chalk",
+      "Charcoal",
+      "GoldLeaf",
+      "Gouache",
+      "Ink",
+      "Light",
+      "Luminous",
+      "Oil",
+      "Watercolor"
+     ],
+     "description": "medium class"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      255,
+      255,
+      255
+     ]
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type"
+   ]
+  },
+  "fade": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "dur": {
+     "type": "number",
+     "default": 2.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "v6.3: end time instead of dur"
+    },
+    "keep": {
+     "type": "number",
+     "description": "what remains (0 gone .. 1)",
+     "default": 0.0
+    },
+    "passage": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "target passage(s)"
+    },
+    "rect": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "target rectangle"
+    },
+    "soft": {
+     "type": "number",
+     "default": 4.0
+    },
+    "what": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "paint",
+       "light"
+      ]
+     },
+     "default": [
+      "paint",
+      "light"
+     ]
+    },
+    "layer": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "const": "*"
+      }
+     ],
+     "description": "'*' erases through every sheet",
+     "default": "*"
+    }
+   },
+   "additionalProperties": false
+  },
+  "opacity": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "layer": {
+     "type": "string"
+    },
+    "dur": {
+     "type": "number",
+     "default": 2.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "v6.3: end time instead of dur"
+    },
+    "to": {
+     "type": "number",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "layer"
+   ]
+  },
+  "light": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "end time (s)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "duration (s), alternative to t1"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": "EMBER"
+    },
+    "intensity": {
+     "type": "number",
+     "default": 1.0
+    },
+    "radius": {
+     "type": "number",
+     "description": "falloff px",
+     "default": 160.0
+    },
+    "fade": {
+     "type": "number",
+     "description": "in/out seconds",
+     "default": 1.0
+    },
+    "flicker": {
+     "type": "number",
+     "description": "0..1 flame flicker",
+     "default": 0.0
+    },
+    "casters": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "layers that cast shadows"
+    },
+    "ground": {
+     "type": "number",
+     "description": "ground line y for pool + shadows"
+    },
+    "shadow": {
+     "type": "number",
+     "default": 0.75
+    },
+    "rake": {
+     "type": "number",
+     "default": 0.6
+    },
+    "pool": {
+     "type": "number",
+     "description": "light pool on the ground",
+     "default": 0.05
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "ripple": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "end time (s)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "duration (s), alternative to t1"
+    },
+    "x": {
+     "type": "number",
+     "description": "centre x"
+    },
+    "y": {
+     "type": "number",
+     "description": "water line y"
+    },
+    "every": {
+     "type": "number",
+     "description": "s between rings",
+     "default": 1.4
+    },
+    "r": {
+     "type": "number",
+     "description": "radius a ring grows to",
+     "default": 40.0
+    },
+    "squash": {
+     "type": "number",
+     "description": "ry / rx (perspective)",
+     "default": 0.26
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      220,
+      230,
+      255
+     ]
+    },
+    "strength": {
+     "type": "number",
+     "default": 0.5
+    },
+    "life": {
+     "type": "number",
+     "description": "s a ring lives",
+     "default": 2.6
+    },
+    "width": {
+     "type": "number",
+     "description": "line width",
+     "default": 1.0
+    },
+    "n": {
+     "type": "integer",
+     "description": "number of sources (scattered within spread)",
+     "default": 1
+    },
+    "spread": {
+     "type": "number",
+     "description": "px",
+     "default": 0.0
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "pool": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "rect": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "v6.3: a soft-edged rectangle of water instead of an ellipse (axis = its top)"
+    },
+    "cx": {
+     "type": "number"
+    },
+    "cy": {
+     "type": "number"
+    },
+    "rx": {
+     "type": "number"
+    },
+    "ry": {
+     "type": "number"
+    },
+    "axis": {
+     "type": "number",
+     "description": "mirror line y"
+    },
+    "strength": {
+     "type": "number",
+     "default": 0.6
+    },
+    "tint": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      150,
+      160,
+      210
+     ]
+    },
+    "ripple": {
+     "type": "number",
+     "default": 1.6
+    },
+    "fade": {
+     "type": "number",
+     "default": 2.0
+    }
+   },
+   "additionalProperties": false
+  },
+  "air": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "end time (s)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "duration (s), alternative to t1"
+    },
+    "n": {
+     "type": "integer",
+     "default": 40
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      255,
+      214,
+      160
+     ]
+    },
+    "region": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "vel": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "px/s",
+     "default": [
+      0,
+      -6
+     ]
+    },
+    "spread": {
+     "type": "number",
+     "default": 8.0
+    },
+    "size": {
+     "type": "number",
+     "description": "mote size; rain: streak width",
+     "default": 1.0
+    },
+    "strength": {
+     "type": "number",
+     "default": 0.6
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "style": {
+     "enum": [
+      "motes",
+      "rain",
+      "snow"
+     ],
+     "description": "v6.2 rain: thin falling streaks (vel e.g. [-30, 520]); v6.3 snow: crisp flakes of varied size and shape that sway and turn (vel e.g. [6, 40]; size scales the flakes)",
+     "default": "motes"
+    },
+    "length": {
+     "type": "number",
+     "description": "rain streak length (px)",
+     "default": 18.0
+    },
+    "fade": {
+     "type": "number",
+     "description": "rain: fade in/out seconds",
+     "default": 2.0
+    }
+   },
+   "additionalProperties": false
+  },
+  "twinkle": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "end time (s)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "duration (s), alternative to t1"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      210,
+      220,
+      255
+     ]
+    },
+    "radius": {
+     "type": "number",
+     "default": 2
+    },
+    "period": {
+     "type": "number",
+     "default": 3.0
+    },
+    "amp": {
+     "type": "number",
+     "default": 0.5
+    },
+    "strength": {
+     "type": "number",
+     "default": 1.0
+    },
+    "fade": {
+     "type": "number",
+     "default": 0.6
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "x",
+    "y"
+   ]
+  },
+  "flock": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "dur": {
+     "type": "number",
+     "default": 8.0
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2
+    },
+    "n": {
+     "type": "integer",
+     "default": 5
+    },
+    "size": {
+     "type": "number",
+     "description": "half wingspan",
+     "default": 9.0
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      255,
+      214,
+      150
+     ]
+    },
+    "style": {
+     "enum": [
+      "light",
+      "ink"
+     ],
+     "default": "light"
+    },
+    "strength": {
+     "type": "number",
+     "default": 1.2
+    },
+    "flap": {
+     "type": "number",
+     "default": 0.55
+    },
+    "spread": {
+     "type": "number",
+     "default": 26.0
+    },
+    "lag": {
+     "type": "number",
+     "default": 0.35
+    },
+    "glide": {
+     "type": "number",
+     "default": 0.3
+    },
+    "fade": {
+     "type": "number",
+     "default": 1.0
+    },
+    "seed": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path"
+   ]
+  },
+  "walker": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "dur": {
+     "type": "number",
+     "default": 6.0
+    },
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "description": "feet positions"
+    },
+    "scale": {
+     "type": "number",
+     "default": 0.7
+    },
+    "poses": {
+     "type": "integer",
+     "default": 12
+    },
+    "cycle": {
+     "type": "number",
+     "description": "stride seconds",
+     "default": 1.15
+    },
+    "palette": {
+     "anyOf": [
+      {
+       "enum": [
+        "DHOTI",
+        "SHAWL",
+        "SKIN",
+        "SKIN_LIT"
+       ]
+      },
+      {
+       "type": "object"
+      }
+     ],
+     "default": "SKIN"
+    },
+    "light": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "default": [
+      1.0,
+      0.15
+     ]
+    },
+    "box": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "default": [
+      110,
+      200
+     ]
+    },
+    "fade": {
+     "type": "number",
+     "default": 0.7
+    },
+    "bob": {
+     "type": "number",
+     "default": 1.4
+    },
+    "opacity": {
+     "type": "number",
+     "default": 1.0
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "character": {
+     "type": "string",
+     "description": "v6.2: a figure character (with a 'walk' table) instead of the standing preset"
+    },
+    "hold": {
+     "type": "number",
+     "description": "v6.2: seconds the walker then stands still at the end of the path (feet together)",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path"
+   ]
+  },
+  "text": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "end time (s)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "duration (s), alternative to t1"
+    },
+    "text": {
+     "type": "string"
+    },
+    "style": {
+     "enum": [
+      "title",
+      "title_latin",
+      "caption",
+      "subtitle",
+      "plain"
+     ],
+     "description": "preset: title (Devanagari gold), title_latin, caption, subtitle",
+     "default": "plain"
+    },
+    "x": {
+     "type": "number",
+     "description": "default centre"
+    },
+    "y": {
+     "type": "number"
+    },
+    "size": {
+     "type": "number",
+     "description": "px",
+     "default": 30
+    },
+    "font": {
+     "type": "string",
+     "default": "EBGaramond-Italic.ttf"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      240,
+      236,
+      225
+     ]
+    },
+    "anchor": {
+     "type": "string",
+     "description": "l|m|r + t|m|b",
+     "default": "mm"
+    },
+    "per_word": {
+     "type": "number",
+     "description": "reveal word by word",
+     "default": 0.0
+    },
+    "fade": {
+     "type": "number",
+     "default": 0.7
+    },
+    "fade_out": {
+     "type": "number",
+     "default": 0.7
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.0
+    },
+    "tracking": {
+     "type": "number",
+     "default": 0
+    },
+    "shade": {
+     "type": "number",
+     "description": "dim the art behind",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ]
+  },
+  "subtitle": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "description": "start time (s)"
+    },
+    "after": {
+     "type": "string",
+     "description": "start when this passage ends"
+    },
+    "with": {
+     "type": "string",
+     "description": "start when this passage starts"
+    },
+    "gap": {
+     "type": "number",
+     "description": "seconds added to after/with (may be negative)",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "end time (s)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "duration (s), alternative to t1"
+    },
+    "text": {
+     "type": "string"
+    },
+    "style": {
+     "enum": [
+      "title",
+      "title_latin",
+      "caption",
+      "subtitle",
+      "plain"
+     ],
+     "description": "preset: title (Devanagari gold), title_latin, caption, subtitle",
+     "default": "plain"
+    },
+    "x": {
+     "type": "number",
+     "description": "default centre"
+    },
+    "y": {
+     "type": "number"
+    },
+    "size": {
+     "type": "number",
+     "description": "px",
+     "default": 30
+    },
+    "font": {
+     "type": "string",
+     "default": "EBGaramond-Italic.ttf"
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      240,
+      236,
+      225
+     ]
+    },
+    "anchor": {
+     "type": "string",
+     "description": "l|m|r + t|m|b",
+     "default": "mm"
+    },
+    "per_word": {
+     "type": "number",
+     "description": "reveal word by word",
+     "default": 0.0
+    },
+    "fade": {
+     "type": "number",
+     "default": 0.7
+    },
+    "fade_out": {
+     "type": "number",
+     "default": 0.7
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.0
+    },
+    "tracking": {
+     "type": "number",
+     "default": 0
+    },
+    "shade": {
+     "type": "number",
+     "description": "dim the art behind",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ]
+  },
+  "stage": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "enum": [
+      "full",
+      "window"
+     ],
+     "description": "full = the stage is the frame; window = fills 'mask' inside the painting",
+     "default": "full"
+    },
+    "lamp": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "hotspot behind the cloth",
+     "default": [
+      640,
+      300
+     ]
+    },
+    "lamp_color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      255,
+      196,
+      120
+     ]
+    },
+    "spread": {
+     "type": "number",
+     "default": 900
+    },
+    "ambient": {
+     "type": "number",
+     "default": 0.1
+    },
+    "floor": {
+     "type": "number",
+     "description": "ledge y"
+    },
+    "vignette": {
+     "type": "number",
+     "default": 0.75
+    },
+    "flicker": {
+     "type": "number",
+     "default": 0.035
+    },
+    "rect": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4,
+     "description": "part of the frame the stage covers"
+    },
+    "mask": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "description": "window polygon"
+    },
+    "seed": {
+     "type": "integer"
+    },
+    "light": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "description": "[[t, level], ...] lamp level"
+    },
+    "opacity": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "description": "[[t, v], ...]"
+    },
+    "unroll": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "description": "window: [[t, 0..1]] the cloth falls/rolls"
+    },
+    "spill": {
+     "type": "number",
+     "default": 0.55
+    },
+    "puppets": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/puppet"
+     },
+     "default": []
+    }
+   },
+   "additionalProperties": false
+  },
+  "puppet": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "description": "boy | father | yama or a puppet character"
+    },
+    "walk": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/walk"
+     },
+     "description": "v6.2: walk cycles: [{t0, t1, to (x), stride, bob, swing, rock}]",
+     "default": []
+    },
+    "z": {
+     "type": "integer",
+     "description": "draw order"
+    },
+    "keys": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/pose"
+     },
+     "description": "keyframed poses"
+    },
+    "made": {
+     "$ref": "#/$defs/made",
+     "description": "drawn, washed, dyed and punched on screen"
+    },
+    "holes_light_at": {
+     "type": "number",
+     "description": "no making; holes catch fire at t"
+    },
+    "breathe": {
+     "type": "number",
+     "description": "idle sway (radians)",
+     "default": 0.012
+    },
+    "name": {
+     "type": "string",
+     "description": "v6.3: the name a cue's 'speaker' uses (default: the type)"
+    },
+    "gestures": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/gesture"
+     },
+     "description": "v6.3: named gestures on cue: bow, point, raise_palm, offer, turn_head, nod, sit, pray, lift, walk",
+     "default": []
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "keys"
+   ]
+  },
+  "gesture": {
+   "type": "object",
+   "properties": {
+    "g": {
+     "enum": [
+      "bow",
+      "point",
+      "raise_palm",
+      "offer",
+      "turn_head",
+      "nod",
+      "sit",
+      "pray",
+      "lift",
+      "walk",
+      "raise"
+     ],
+     "description": "the gesture (see `catalog` -> gestures)"
+    },
+    "t": {
+     "type": "number",
+     "description": "start (s, or 'cue:ID+s')"
+    },
+    "dur": {
+     "type": "number",
+     "description": "seconds (default per gesture)"
+    },
+    "amount": {
+     "type": "number",
+     "description": "scale of the pose (-1 mirrors it)",
+     "default": 1.0
+    },
+    "hold": {
+     "type": "boolean",
+     "description": "keep the pose at the end (sit holds by default)",
+     "default": false
+    },
+    "to": {
+     "type": "number",
+     "description": "walk: feet x at the end"
+    },
+    "stride": {
+     "type": "number",
+     "description": "walk",
+     "default": 0.7
+    },
+    "bob": {
+     "type": "number",
+     "description": "walk",
+     "default": 3.0
+    },
+    "swing": {
+     "type": "number",
+     "description": "walk",
+     "default": 0.3
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "g",
+    "t"
+   ]
+  },
+  "walk": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number"
+    },
+    "t1": {
+     "type": "number"
+    },
+    "to": {
+     "type": "number",
+     "description": "feet x at t1 (omit to walk on the spot)"
+    },
+    "stride": {
+     "type": "number",
+     "description": "seconds per step",
+     "default": 0.7
+    },
+    "bob": {
+     "type": "number",
+     "description": "px",
+     "default": 3.0
+    },
+    "swing": {
+     "type": "number",
+     "description": "arm swing (radians)",
+     "default": 0.3
+    },
+    "rock": {
+     "type": "number",
+     "description": "body rock (radians)",
+     "default": 0.03
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "t0",
+    "t1"
+   ]
+  },
+  "character_puppet": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "const": "puppet"
+    },
+    "doc": {
+     "type": "string"
+    },
+    "extends": {
+     "type": "string",
+     "description": "start from another character of this scene (parts merge by name)"
+    },
+    "dyes": {
+     "description": "{part: colour} recolour parts without restating them"
+    },
+    "base": {
+     "enum": [
+      "person",
+      "boy",
+      "father",
+      "yama"
+     ],
+     "description": "start from a built-in jointed body (omit to cut every hide yourself)"
+    },
+    "size": {
+     "type": "number",
+     "description": "person: 1 = the boy (~150 px)",
+     "default": 1.0
+    },
+    "legs": {
+     "type": "number",
+     "default": 1.0
+    },
+    "torso": {
+     "type": "number",
+     "default": 1.0
+    },
+    "head": {
+     "type": "number",
+     "default": 1.0
+    },
+    "skin": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      198,
+      128,
+      76
+     ]
+    },
+    "dhoti": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "description": "lower garment dye",
+     "default": [
+      240,
+      222,
+      170
+     ]
+    },
+    "border": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "default": [
+      196,
+      52,
+      38
+     ]
+    },
+    "beard": {
+     "type": "boolean",
+     "default": false
+    },
+    "crown": {
+     "type": "boolean",
+     "description": "a crown instead of the hair knot (add a crown hide)",
+     "default": false
+    },
+    "sweep": {
+     "type": "number",
+     "default": 0.6
+    },
+    "remove": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "built-in parts to leave out",
+     "default": []
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hide"
+     },
+     "description": "hides pinned to a parent part, in drawing order",
+     "default": []
+    },
+    "rods": {
+     "type": "array",
+     "items": {},
+     "description": "[[part, [x, y], dx], ...] rods (default: front forearm + body)"
+    },
+    "seed": {
+     "type": "integer",
+     "default": 71
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ]
+  },
+  "hide": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "part name (a pose joint)"
+    },
+    "parent": {
+     "type": "string",
+     "description": "part it is pinned to (omit = the root)"
+    },
+    "pin": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "pin position in the parent's coordinates (x size)",
+     "default": [
+      0,
+      0
+     ]
+    },
+    "poly": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "description": "outline, local coords (pivot at 0,0)"
+    },
+    "copy": {
+     "type": "string",
+     "description": "reuse a built-in hide, e.g. 'boy.head', 'father.beard', 'yama.crown' (rescaled; 'dye' may recolour it)"
+    },
+    "smooth": {
+     "type": "integer",
+     "description": "catmull points per segment"
+    },
+    "capsule": {
+     "description": "[[x0,y0],[x1,y1],w0,w1] instead of poly"
+    },
+    "ellipse": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "[cx, cy, rx, ry] instead of poly"
+    },
+    "dye": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "description": "colour the lamp shows through",
+     "default": [
+      200,
+      150,
+      90
+     ]
+    },
+    "ink": {
+     "type": "number",
+     "description": "outline width",
+     "default": 1.4
+    },
+    "regions": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hide_region"
+     },
+     "description": "dyed patches",
+     "default": []
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hide_line"
+     },
+     "description": "ink lines",
+     "default": []
+    },
+    "holes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/hide_holes"
+     },
+     "description": "punched rows",
+     "default": []
+    },
+    "behind": {
+     "type": "boolean",
+     "description": "draw first (behind everything)",
+     "default": false
+    },
+    "before": {
+     "type": "string",
+     "description": "draw just before this part"
+    },
+    "after": {
+     "type": "string",
+     "description": "draw just after this part"
+    },
+    "sweep": {
+     "description": "dye brush angle"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  },
+  "hide_region": {
+   "type": "object",
+   "properties": {
+    "poly": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2
+    },
+    "capsule": {},
+    "ellipse": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "smooth": {
+     "type": "integer"
+    },
+    "dye": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "dye"
+   ]
+  },
+  "hide_line": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2
+    },
+    "width": {
+     "type": "number",
+     "default": 0.8
+    },
+    "closed": {
+     "type": "boolean",
+     "default": false
+    },
+    "smooth": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path"
+   ]
+  },
+  "hide_holes": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2
+    },
+    "spacing": {
+     "type": "number",
+     "default": 4.0
+    },
+    "r": {
+     "type": "number",
+     "default": 0.9
+    },
+    "closed": {
+     "type": "boolean",
+     "default": false
+    },
+    "smooth": {
+     "type": "integer"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path"
+   ]
+  },
+  "character_figure": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "const": "figure"
+    },
+    "doc": {
+     "type": "string"
+    },
+    "extends": {
+     "type": "string",
+     "description": "start from another character of this scene (parts merge by name)"
+    },
+    "dyes": {
+     "description": "{part: colour} recolour parts without restating them"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/figure_part"
+     },
+     "description": "body parts, back to front"
+    },
+    "palette": {
+     "anyOf": [
+      {
+       "enum": [
+        "DHOTI",
+        "SHAWL",
+        "SKIN",
+        "SKIN_LIT"
+       ]
+      },
+      {
+       "type": "object"
+      }
+     ],
+     "description": "SKIN | DHOTI | SHAWL or {shadow, body, lit, rim, line}",
+     "default": "SKIN"
+    },
+    "walk": {
+     "description": "{part: [angle at stride -1, angle at +1]} for walkers"
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/figure_line"
+     },
+     "description": "v6.3: drawn lines on the figure: robe folds, hems, a sash edge, beard strands",
+     "default": []
+    },
+    "line_glow": {
+     "type": "number",
+     "description": "v6.3: glow of the per-region contour lines",
+     "default": 0.05
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "parts"
+   ]
+  },
+  "figure_part": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "needed to pin other parts to it or pose it"
+    },
+    "shape": {
+     "enum": [
+      "capsule",
+      "ellipse",
+      "poly"
+     ],
+     "description": "default: from the fields given"
+    },
+    "a": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "capsule start"
+    },
+    "b": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "capsule end"
+    },
+    "r": {
+     "description": "capsule radius or [r0, r1]"
+    },
+    "c": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "ellipse centre"
+    },
+    "rx": {
+     "type": "number"
+    },
+    "ry": {
+     "type": "number"
+    },
+    "ang": {
+     "type": "number",
+     "description": "ellipse rotation (radians)",
+     "default": 0.0
+    },
+    "poly": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2
+    },
+    "smooth": {
+     "type": "integer"
+    },
+    "parent": {
+     "type": "string"
+    },
+    "pin": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "in the parent's coordinates",
+     "default": [
+      0,
+      0
+     ]
+    },
+    "angle": {
+     "type": "number",
+     "description": "rest angle (radians); a pose overrides it",
+     "default": 0.0
+    },
+    "palette": {
+     "anyOf": [
+      {
+       "enum": [
+        "DHOTI",
+        "SHAWL",
+        "SKIN",
+        "SKIN_LIT"
+       ]
+      },
+      {
+       "type": "object"
+      }
+     ],
+     "description": "v6.3: this part's own palette (SKIN | DHOTI | SHAWL | {shadow, body, lit, rim, line}); parts are modelled per palette, each with its own contour"
+    }
+   },
+   "additionalProperties": false
+  },
+  "figure_line": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2,
+     "description": "local coords (feet at 0,0, facing right)"
+    },
+    "part": {
+     "type": "string",
+     "description": "move with this part's pose"
+    },
+    "smooth": {
+     "type": "integer",
+     "description": "catmull points per segment"
+    },
+    "closed": {
+     "type": "boolean",
+     "default": false
+    },
+    "width": {
+     "type": "number",
+     "description": "logical px",
+     "default": 0.8
+    },
+    "color": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "minItems": 3,
+       "maxItems": 3
+      },
+      {
+       "type": "string",
+       "pattern": "^#[0-9a-fA-F]{6}$"
+      },
+      {
+       "enum": [
+        "BLACK",
+        "CREAM",
+        "DAWN",
+        "EMBER",
+        "GOLD",
+        "INK",
+        "LEAF",
+        "MOON",
+        "NIGHT",
+        "PAPER",
+        "SKY_LOW",
+        "SKY_TOP",
+        "STAR",
+        "VIOLET",
+        "WHITE"
+       ]
+      }
+     ],
+     "description": "default: the palette's line colour"
+    },
+    "glow": {
+     "type": "number",
+     "default": 0.05
+    },
+    "opacity": {
+     "type": "number",
+     "default": 0.7
+    },
+    "speed": {
+     "type": "number",
+     "description": "px/s",
+     "default": 160
+    },
+    "taper": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "default": [
+      0.25,
+      0.4
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "path"
+   ]
+  },
+  "character_creature": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "const": "creature"
+    },
+    "doc": {
+     "type": "string"
+    },
+    "extends": {
+     "type": "string",
+     "description": "start from another character of this scene (parts merge by name)"
+    },
+    "dyes": {
+     "description": "{part: colour} recolour parts without restating them"
+    },
+    "base": {
+     "enum": [
+      "bird",
+      "crocodile",
+      "deer",
+      "elephant",
+      "garuda",
+      "lotus",
+      "peacock"
+     ],
+     "description": "extend a preset"
+    },
+    "strokes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/creature_stroke"
+     },
+     "description": "line drawing, local coords (feet at 0,0, facing right)",
+     "default": []
+    },
+    "groups": {
+     "description": "{group: [pivot x, pivot y]}",
+     "default": {}
+    },
+    "poses": {
+     "description": "{pose: {group: angle}}",
+     "default": {}
+    },
+    "variants": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ]
+  },
+  "creature_stroke": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+     },
+     "minItems": 2
+    },
+    "smooth": {
+     "type": "integer"
+    },
+    "closed": {
+     "type": "boolean",
+     "default": false
+    },
+    "circle": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "[cx, cy, r] instead of path"
+    },
+    "accent": {
+     "type": "boolean",
+     "description": "drawn in the accent colour",
+     "default": false
+    },
+    "size": {
+     "type": "number",
+     "default": 1.0
+    },
+    "group": {
+     "type": "string"
+    },
+    "only": {
+     "type": "string",
+     "description": "variant it belongs to"
+    }
+   },
+   "additionalProperties": false
+  },
+  "repeat": {
+   "type": "object",
+   "properties": {
+    "n": {
+     "type": "integer",
+     "description": "number of copies (including the original)",
+     "default": 2
+    },
+    "about": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "maxItems": 2,
+     "description": "rotate the copies about this point"
+    },
+    "angle": {
+     "type": "number",
+     "description": "total turn in degrees (360: evenly round the circle)",
+     "default": 360.0
+    },
+    "dx": {
+     "type": "number",
+     "description": "step per copy",
+     "default": 0.0
+    },
+    "dy": {
+     "type": "number",
+     "default": 0.0
+    },
+    "scale": {
+     "type": "number",
+     "description": "scale factor per copy (about 'about')",
+     "default": 1.0
+    }
+   },
+   "additionalProperties": false
+  },
+  "made": {
+   "type": "object",
+   "properties": {
+    "t0": {
+     "type": "number",
+     "default": 1.0
+    },
+    "stagger": {
+     "type": "number",
+     "description": "seconds between parts (the making lasts ~4.1 s + stagger x parts)",
+     "default": 0.42
+    },
+    "dur": {
+     "type": "number",
+     "description": "v6.2: total seconds for the making (sets the stagger from the part count; >= ~4.5)"
+    }
+   },
+   "additionalProperties": false
+  },
+  "pose": {
+   "type": "object",
+   "properties": {
+    "t": {
+     "type": "number",
+     "description": "key time"
+    },
+    "ease": {
+     "enum": [
+      "smooth",
+      "linear",
+      "hold"
+     ],
+     "description": "into the next key",
+     "default": "smooth"
+    },
+    "x": {
+     "type": "number",
+     "description": "feet x"
+    },
+    "y": {
+     "type": "number",
+     "description": "feet y"
+    },
+    "scale": {
+     "type": "number",
+     "default": 1.0
+    },
+    "rot": {
+     "type": "number",
+     "description": "radians",
+     "default": 0.0
+    },
+    "flip": {
+     "type": "boolean",
+     "description": "face left; a change between keys is a turn",
+     "default": false
+    },
+    "depth": {
+     "type": "number",
+     "description": "0 on the cloth .. 1 at the lamp (soft grey)",
+     "default": 0.0
+    },
+    "opacity": {
+     "type": "number",
+     "default": 1.0
+    },
+    "sx": {
+     "type": "number",
+     "description": "horizontal squash",
+     "default": 1.0
+    },
+    "dhoti": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "torso": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "head": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "knot": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "beard": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "feet": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "bupper": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "bfore": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "bhand": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "fupper": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "ffore": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "fhand": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "crown": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "locks": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    },
+    "staff": {
+     "type": "number",
+     "description": "joint angle (radians)",
+     "default": 0.0
+    }
+   },
+   "additionalProperties": {
+    "type": "number"
+   },
+   "required": [
+    "t"
+   ]
+  },
+  "audio": {
+   "type": "object",
+   "properties": {
+    "music": {
+     "type": "string",
+     "description": "wav/mp3/m4a under the whole film"
+    },
+    "music_gain": {
+     "type": "number",
+     "default": 1.0
+    },
+    "music_offset": {
+     "type": "number",
+     "description": "s",
+     "default": 0.0
+    },
+    "narration": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/cue"
+     },
+     "description": "cues: 'text' is the line (captions, timing); a 'wav' (your own recording) is mixed in at t",
+     "default": []
+    },
+    "duck": {
+     "type": "number",
+     "description": "how far the music dips under the voice (0..1)",
+     "default": 0.6
+    },
+    "loudness": {
+     "type": "number",
+     "description": "final loudness target in LUFS (0 = leave as is)",
+     "default": -15.0
+    },
+    "subtitles": {
+     "type": "boolean",
+     "description": "also show each cue's text as a subtitle",
+     "default": false
+    },
+    "score": {
+     "description": "v6.2: a procedural score {tonic, drone, wind, rain, birds, bells, drops, veena, conch, reverb} (see `catalog` -> score)"
+    },
+    "lang": {
+     "type": "string",
+     "description": "v6.3: language of the cues' own 'text' (variants live in each cue's 'langs')",
+     "default": "en"
+    },
+    "captions": {
+     "description": "v6.3: burned-in captions: true or {style: luminous, size, band: auto|bottom|top, translit: true}; an .srt is always written"
+    }
+   },
+   "additionalProperties": false
+  },
+  "cue": {
+   "type": "object",
+   "properties": {
+    "t": {
+     "type": "number"
+    },
+    "text": {
+     "type": "string"
+    },
+    "scene": {
+     "description": "v6.2 (film files): 't' counts from this scene's start (index or scene file name)"
+    },
+    "lang": {
+     "type": "string"
+    },
+    "wav": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string",
+     "description": "name of the line's wav"
+    },
+    "max": {
+     "type": "number",
+     "description": "s the line may last (default: until the next cue)"
+    },
+    "dur": {
+     "type": "number",
+     "description": "seconds the line lasts (narration timing reads it; default: the wav's length, else an estimate from the text)"
+    },
+    "t1": {
+     "type": "number"
+    },
+    "gain": {
+     "type": "number",
+     "default": 1.0
+    },
+    "langs": {
+     "description": "v6.3: language variants {\"hi\": {text, wav, dur, translit, gloss}, \"sa\": {...}}"
+    },
+    "speaker": {
+     "type": "string",
+     "description": "v6.3: the character that speaks this line (a stage puppet's name/type or a layer name): it moves with the voice"
+    },
+    "translit": {
+     "type": "string",
+     "description": "v6.3: transliteration shown in captions (Sanskrit)"
+    },
+    "gloss": {
+     "type": "string",
+     "description": "v6.3: meaning shown under it in captions"
+    },
+    "pause": {
+     "type": "number",
+     "description": "v6.3 narration timing: seconds of air before this line (default timing.pad)"
+    },
+    "caption": {
+     "type": "boolean",
+     "description": "v6.3: false = no caption for this line",
+     "default": true
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "text"
+   ]
+  }
+ }
+}

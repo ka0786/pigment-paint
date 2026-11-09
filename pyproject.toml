@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pigment-paint"
-version = "0.4.3"
+version = "6.3.0"
 description = "A painting engine for code and AI agents: paintings and painted stories performed stroke by stroke, rendered to video."
 readme = "README.md"
 license = "MIT"
@@ -23,6 +23,8 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]
+yaml = ["pyyaml"]
+test = ["pytest", "jsonschema", "pyyaml"]
 
 [project.scripts]
 pigment-paint = "pigment.cli:main"
@@ -31,4 +33,4 @@ pigment-paint = "pigment.cli:main"
 packages = ["pigment"]
 
 [tool.setuptools.package-data]
-pigment = ["fonts/*.ttf", "fonts/*.txt", "fonts/*.md"]
+pigment = ["fonts/*.ttf", "fonts/*.txt", "fonts/*.md", "schema/*.json", "templates/*.json"]

@@ -1,0 +1,493 @@
+{
+ "pigment": "6.2",
+ "title": "Dhruva 5: the sky turns around one fixed star",
+ "seed": 25,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "render": {
+  "fps": 24,
+  "duration": 13.0,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "tail": 0
+ },
+ "layers": [
+  {
+   "name": "trails"
+  },
+  {
+   "name": "sky",
+   "pivot": [
+    640,
+    160
+   ],
+   "move": [
+    {
+     "t0": 0.5,
+     "dur": 12.5,
+     "rot": 0.55
+    }
+   ]
+  },
+  {
+   "name": "beam"
+  },
+  {
+   "name": "lines"
+  },
+  {
+   "name": "fx"
+  },
+  {
+   "name": "title"
+  }
+ ],
+ "passages": [
+  {
+   "name": "night",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      600
+     ],
+     "colors": [
+      [
+       6,
+       7,
+       20
+      ],
+      [
+       14,
+       16,
+       42
+      ],
+      [
+       40,
+       30,
+       74
+      ]
+     ],
+     "curve": 1.4,
+     "dur": 1.0
+    }
+   ]
+  },
+  {
+   "name": "earth",
+   "start": 0.2,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      596,
+      1320,
+      760
+     ],
+     "colors": [
+      [
+       22,
+       18,
+       34
+      ],
+      [
+       5,
+       5,
+       10
+      ]
+     ],
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "name": "stars",
+   "start": 0.3,
+   "hands": 30,
+   "travel": 9000,
+   "layer": "sky",
+   "items": [
+    {
+     "type": "stars",
+     "n": 280,
+     "region": [
+      -300,
+      -500,
+      1580,
+      600
+     ],
+     "size": [
+      0.7,
+      2.0
+     ],
+     "twinkle_every": 0
+    }
+   ]
+  },
+  {
+   "name": "trails",
+   "start": 1.2,
+   "hands": 8,
+   "layer": "trails",
+   "items": [
+    {
+     "type": "circle",
+     "center": [
+      640,
+      160
+     ],
+     "r": 64,
+     "from_deg": 10,
+     "to_deg": 120,
+     "brush": "Rigger",
+     "size": 0.55,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       170,
+       180,
+       255
+      ],
+      "glow": 0.05,
+      "opacity": 0.4
+     },
+     "speed": 30,
+     "taper": [
+      0.3,
+      0.3
+     ],
+     "end_p": 0.2,
+     "repeat": {
+      "n": 16,
+      "about": [
+       640,
+       160
+      ],
+      "angle": 600,
+      "scale": 1.16
+     }
+    }
+   ]
+  },
+  {
+   "name": "hills",
+   "start": 0.6,
+   "hands": 2,
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -20,
+       596
+      ],
+      [
+       200,
+       560
+      ],
+      [
+       420,
+       586
+      ],
+      [
+       560,
+       578
+      ],
+      [
+       598,
+       584
+      ]
+     ],
+     "smooth": 10,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       150,
+       140,
+       220
+      ],
+      "glow": 0.04,
+      "opacity": 0.7
+     },
+     "speed": 1200,
+     "taper": [
+      0.1,
+      0.3
+     ],
+     "end_p": 0.3
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       1300,
+       584
+      ],
+      [
+       1080,
+       556
+      ],
+      [
+       860,
+       590
+      ],
+      [
+       720,
+       576
+      ],
+      [
+       672,
+       584
+      ]
+     ],
+     "smooth": 10,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       150,
+       140,
+       220
+      ],
+      "glow": 0.04,
+      "opacity": 0.7
+     },
+     "speed": 1200,
+     "taper": [
+      0.1,
+      0.3
+     ],
+     "end_p": 0.3
+    }
+   ]
+  },
+  {
+   "name": "dhruva",
+   "kind": "figure",
+   "preset": "seated_dressed",
+   "x": 632,
+   "ground": 584,
+   "scale": 0.62,
+   "facing": 1,
+   "light": [
+    0.0,
+    -1.0
+   ],
+   "layer": "lines",
+   "start": 0.3,
+   "speed": 1200,
+   "hands": 22
+  },
+  {
+   "name": "rise",
+   "start": 3.6,
+   "layer": "beam",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       638,
+       506
+      ],
+      [
+       642,
+       420
+      ],
+      [
+       638,
+       300
+      ],
+      [
+       640,
+       176
+      ]
+     ],
+     "smooth": 6,
+     "brush": "Mop",
+     "size": 5,
+     "medium": {
+      "type": "Light",
+      "color": [
+       220,
+       230,
+       255
+      ],
+      "intensity": 0.35
+     },
+     "dur": 1.8,
+     "taper": [
+      0.3,
+      0.3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "star",
+   "start": 1.0,
+   "layer": "lines",
+   "hands": 4,
+   "items": [
+    {
+     "type": "circle",
+     "center": [
+      640,
+      160
+     ],
+     "r": 3.2,
+     "brush": "Round",
+     "size": 2.6,
+     "medium": {
+      "type": "Luminous",
+      "color": "WHITE",
+      "glow": 0.6
+     },
+     "speed": 40
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       640,
+       150
+      ],
+      [
+       640,
+       118
+      ]
+     ],
+     "brush": "Rigger",
+     "size": 0.8,
+     "medium": {
+      "type": "Light",
+      "color": [
+       220,
+       230,
+       255
+      ],
+      "intensity": 0.7
+     },
+     "speed": 60,
+     "taper": [
+      0.0,
+      0.9
+     ],
+     "end_p": 0.0,
+     "repeat": {
+      "n": 4,
+      "about": [
+       640,
+       160
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "title_word",
+   "start": 8.0,
+   "hands": 2,
+   "layer": "title",
+   "items": [
+    {
+     "type": "glyphs",
+     "text": "ध्रुव",
+     "x": 640,
+     "y": 410,
+     "size": 120,
+     "speed": 420,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.08
+     }
+    }
+   ]
+  }
+ ],
+ "twinkles": [
+  {
+   "x": 640,
+   "y": 160,
+   "color": [
+    235,
+    240,
+    255
+   ],
+   "radius": 9,
+   "t0": 1.2,
+   "period": 3.2,
+   "amp": 0.25,
+   "strength": 1.6
+  }
+ ],
+ "lights": [
+  {
+   "x": 640,
+   "y": 160,
+   "color": [
+    210,
+    220,
+    255
+   ],
+   "intensity": 0.7,
+   "radius": 300,
+   "t0": 1.5,
+   "fade": 3.0
+  },
+  {
+   "x": 636,
+   "y": 540,
+   "color": [
+    220,
+    230,
+    255
+   ],
+   "intensity": 0.6,
+   "radius": 90,
+   "t0": 2.6,
+   "t1": 5.4,
+   "fade": 1.0
+  }
+ ],
+ "text": [
+  {
+   "text": "DHRUVA · THE POLE STAR",
+   "style": "title_latin",
+   "x": 640,
+   "y": 500,
+   "t0": 9.6,
+   "t1": 12.7,
+   "size": 22,
+   "tracking": 8
+  }
+ ],
+ "fades": [
+  {
+   "t0": 3.8,
+   "dur": 2.4,
+   "passage": "dhruva",
+   "layer": "lines"
+  },
+  {
+   "t0": 6.0,
+   "dur": 2.0,
+   "passage": "rise",
+   "layer": "beam"
+  }
+ ]
+}

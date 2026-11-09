@@ -1,0 +1,634 @@
+{
+ "pigment": "6.3",
+ "title": "Gajendra Moksha 4: And the Lord came, swift as light, upon Garuda.",
+ "seed": 43,
+ "canvas": {
+  "paper": "NIGHT"
+ },
+ "import": "../lib/characters.json",
+ "render": {
+  "fps": 24,
+  "light": [
+   -2.4,
+   -1.5
+  ],
+  "elev": 0.55,
+  "glow_cap": 6.0,
+  "tail": 1.0,
+  "camera": [
+   [
+    1.0,
+    0.5,
+    0.5
+   ],
+   [
+    1.05,
+    0.5,
+    0.46
+   ]
+  ]
+ },
+ "layers": [
+  {
+   "name": "far"
+  },
+  {
+   "name": "glowsheet"
+  },
+  {
+   "name": "lines"
+  },
+  {
+   "name": "makara",
+   "sway": {
+    "amp": [
+     2,
+     1
+    ],
+    "period": 1.9,
+    "rot": 0.008,
+    "t0": 0.5
+   }
+  },
+  {
+   "name": "gajendra",
+   "pivot": [
+    470,
+    410
+   ],
+   "gestures": [
+    {
+     "g": "bow",
+     "t": "cue:c09.end",
+     "dur": 2.4
+    }
+   ]
+  },
+  {
+   "name": "lotus"
+  },
+  {
+   "name": "garuda",
+   "move": [
+    {
+     "t0": 0.0,
+     "dur": 0.01,
+     "dy": -260
+    },
+    {
+     "t0": "cue:c08",
+     "t1": "cue:c08.end+0.5",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "name": "divine",
+   "move": [
+    {
+     "t0": 0.0,
+     "dur": 0.01,
+     "dy": -260
+    },
+    {
+     "t0": "cue:c08",
+     "t1": "cue:c08.end+0.5",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "name": "chakra",
+   "pivot": [
+    900,
+    150
+   ],
+   "move": [
+    {
+     "t0": "cue:c09+1.0",
+     "t1": "cue:c09.end",
+     "dx": -650,
+     "dy": 365,
+     "rot": 9.0
+    },
+    {
+     "t0": "cue:c09.end",
+     "t1": "cue:c10",
+     "dx": -650,
+     "dy": 365,
+     "rot": 16.0
+    }
+   ]
+  },
+  {
+   "name": "gandharva"
+  },
+  {
+   "name": "gandharva",
+   "pivot": [
+    250,
+    480
+   ],
+   "move": [
+    {
+     "t0": "cue:c10+1.2",
+     "t1": "cue:c10.end+1.6",
+     "dy": -70
+    }
+   ]
+  }
+ ],
+ "passages": [
+  {
+   "name": "sky",
+   "start": 0.0,
+   "items": [
+    {
+     "type": "gradient",
+     "rect": [
+      -40,
+      -30,
+      1320,
+      486
+     ],
+     "colors": [
+      [
+       10,
+       12,
+       32
+      ],
+      [
+       24,
+       22,
+       58
+      ],
+      [
+       58,
+       40,
+       84
+      ]
+     ],
+     "curve": 1.5,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "name": "water",
+   "start": 0.4,
+   "items": [
+    {
+     "type": "water",
+     "rect": [
+      -40,
+      480,
+      1320,
+      760
+     ],
+     "lines": 30,
+     "dur": 1.0,
+     "colors": [
+      [
+       30,
+       30,
+       70
+      ],
+      [
+       8,
+       9,
+       24
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "stars",
+   "start": 0.6,
+   "hands": 30,
+   "travel": 9000,
+   "items": [
+    {
+     "type": "stars",
+     "n": 110,
+     "region": [
+      0,
+      0,
+      1280,
+      260
+     ],
+     "size": [
+      0.6,
+      1.6
+     ],
+     "twinkle_every": 7
+    }
+   ]
+  },
+  {
+   "name": "hills",
+   "start": 0.8,
+   "hands": 2,
+   "layer": "far",
+   "items": [
+    {
+     "type": "stroke",
+     "path": [
+      [
+       -30,
+       474
+      ],
+      [
+       140,
+       410
+      ],
+      [
+       260,
+       330
+      ],
+      [
+       360,
+       384
+      ],
+      [
+       470,
+       290
+      ],
+      [
+       590,
+       376
+      ],
+      [
+       700,
+       320
+      ],
+      [
+       840,
+       410
+      ],
+      [
+       980,
+       440
+      ],
+      [
+       1120,
+       416
+      ],
+      [
+       1310,
+       460
+      ]
+     ],
+     "smooth": 8,
+     "brush": "Rigger",
+     "size": 0.9,
+     "medium": {
+      "type": "Luminous",
+      "color": [
+       150,
+       140,
+       220
+      ],
+      "glow": 0.04,
+      "opacity": 0.6
+     },
+     "speed": 900
+    }
+   ]
+  },
+  {
+   "name": "makara_here",
+   "start": 1.0,
+   "hands": 8,
+   "layer": "makara",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "crocodile",
+     "x": 250,
+     "y": 520,
+     "scale": 0.9,
+     "facing": 1,
+     "pose": "bite",
+     "color": [
+      140,
+      200,
+      170
+     ],
+     "accent": [
+      220,
+      255,
+      220
+     ]
+    }
+   ]
+  },
+  {
+   "name": "gajendra_here",
+   "start": 1.0,
+   "hands": 30,
+   "layer": "gajendra",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "elephant",
+     "x": 470,
+     "y": 506,
+     "scale": 1.1,
+     "pose": "pray",
+     "variant": "lotus",
+     "color": "GOLD",
+     "accent": [
+      255,
+      170,
+      200
+     ]
+    }
+   ]
+  },
+  {
+   "name": "garuda_c08",
+   "start": "cue:c08",
+   "hands": 24,
+   "layer": "garuda",
+   "items": [
+    {
+     "type": "creature",
+     "preset": "garuda",
+     "x": 900,
+     "y": 250,
+     "variant": "rise",
+     "color": [
+      236,
+      240,
+      255
+     ],
+     "accent": [
+      255,
+      220,
+      160
+     ],
+     "scale": 0.95
+    }
+   ]
+  },
+  {
+   "name": "divine_c08",
+   "start": "cue:c08",
+   "hands": 8,
+   "layer": "divine",
+   "items": [
+    {
+     "type": "glow",
+     "center": [
+      900,
+      150
+     ],
+     "r": 60,
+     "profile": "soft",
+     "color": [
+      255,
+      232,
+      196
+     ],
+     "intensity": 0.65,
+     "reach": 3.4,
+     "dur": 2.4
+    },
+    {
+     "type": "glow",
+     "center": [
+      900,
+      150
+     ],
+     "r": 160,
+     "profile": "gauss",
+     "color": [
+      170,
+      160,
+      255
+     ],
+     "intensity": 0.12,
+     "reach": 2.2,
+     "dur": 3.0
+    }
+   ]
+  },
+  {
+   "name": "chakra_c09",
+   "start": "cue:c09",
+   "hands": 6,
+   "layer": "chakra",
+   "items": [
+    {
+     "type": "circle",
+     "center": [
+      900,
+      150
+     ],
+     "r": 22,
+     "brush": "Rigger",
+     "size": 1.1,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.14
+     },
+     "speed": 260
+    },
+    {
+     "type": "circle",
+     "center": [
+      900,
+      150
+     ],
+     "r": 5,
+     "brush": "Rigger",
+     "size": 1.0,
+     "medium": {
+      "type": "Luminous",
+      "color": "WHITE",
+      "glow": 0.3
+     },
+     "speed": 80
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       900,
+       145
+      ],
+      [
+       900,
+       128
+      ]
+     ],
+     "brush": "Rigger",
+     "size": 0.8,
+     "medium": {
+      "type": "Luminous",
+      "color": "GOLD",
+      "glow": 0.12
+     },
+     "speed": 160,
+     "repeat": {
+      "n": 12,
+      "about": [
+       900,
+       150
+      ]
+     }
+    },
+    {
+     "type": "stroke",
+     "path": [
+      [
+       900,
+       124
+      ],
+      [
+       904,
+       118
+      ],
+      [
+       908,
+       125
+      ],
+      [
+       900,
+       124
+      ]
+     ],
+     "brush": "Rigger",
+     "size": 0.7,
+     "medium": {
+      "type": "Luminous",
+      "color": "EMBER",
+      "glow": 0.2
+     },
+     "speed": 100,
+     "repeat": {
+      "n": 8,
+      "about": [
+       900,
+       150
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "gandharva_rise",
+   "kind": "figure",
+   "preset": "gandharva",
+   "x": 250,
+   "ground": 510,
+   "scale": 0.8,
+   "light": [
+    0.3,
+    -1.0
+   ],
+   "layer": "gandharva",
+   "start": "cue:c10+0.6",
+   "speed": 900,
+   "hands": 20
+  },
+  {
+   "name": "gandharva_glow",
+   "start": "cue:c10+0.2",
+   "layer": "glowsheet",
+   "items": [
+    {
+     "type": "glow",
+     "center": [
+      250,
+      430
+     ],
+     "r": 40,
+     "ry": 70,
+     "profile": "soft",
+     "color": [
+      200,
+      220,
+      255
+     ],
+     "intensity": 0.35,
+     "dur": 2.0
+    }
+   ]
+  }
+ ],
+ "notes": "drafted by `pigment draft`; refine freely",
+ "fades": [
+  {
+   "t0": "cue:c09.end-0.3",
+   "dur": 2.0,
+   "layer": "makara"
+  },
+  {
+   "t0": "cue:c10.end",
+   "dur": 1.6,
+   "layer": "chakra"
+  }
+ ],
+ "pools": [
+  {
+   "rect": [
+    -40,
+    482,
+    1320,
+    760
+   ],
+   "strength": 0.45,
+   "t0": 0.6
+  }
+ ],
+ "ripples": [
+  {
+   "x": 330,
+   "y": 512,
+   "t0": 0.5,
+   "every": 0.9,
+   "r": 60,
+   "n": 2,
+   "spread": 50,
+   "strength": 0.35,
+   "t1": "cue:c09.end"
+  },
+  {
+   "x": 300,
+   "y": 514,
+   "t0": "cue:c09.end",
+   "every": 0.8,
+   "r": 110,
+   "n": 1,
+   "strength": 0.45,
+   "t1": "cue:c10.end"
+  }
+ ],
+ "air": [
+  {
+   "n": 50,
+   "color": [
+    255,
+    226,
+    180
+   ],
+   "region": [
+    700,
+    40,
+    1100,
+    380
+   ],
+   "vel": [
+    0,
+    -10
+   ],
+   "spread": 6,
+   "size": 0.9,
+   "strength": 0.7,
+   "t0": "cue:c08+0.5"
+  }
+ ]
+}

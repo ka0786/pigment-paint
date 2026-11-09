@@ -82,7 +82,7 @@ def _sprites_fused(self, t, S, Et, cap):
     cv = self.cv; sc = cv.s
     lx, ly, lz, key = cv._lgt
     copied = False
-    self._occ_frame = getattr(self, "_occ_frame", 0) + 1
+    self._occ_frame += 1
     for li, L in enumerate(cv.layers):
         if not L.moving or L.op <= 1e-4: continue
         sp = L.sprite(lx, ly, lz, key)
@@ -102,7 +102,7 @@ def _sprites_fused(self, t, S, Et, cap):
         if X0 >= X1 or Y0 >= Y1: continue
         Mi = cv2.invertAffineTransform(M)
         if not copied:                                     # persistent work buffers: no 2 x 44 MB allocations per frame
-            if getattr(self, "_Sw", None) is None: self._Sw, self._Ew = np.empty_like(S), np.empty_like(Et)
+            if self._Sw is None: self._Sw, self._Ew = np.empty_like(S), np.empty_like(Et)
             np.copyto(self._Sw, S); np.copyto(self._Ew, Et); S, Et = self._Sw, self._Ew; copied = True
         if "has_e" not in sp or sp.get("_hv") is not sp["rgb"]:
             sp["has_e"] = bool(sp["e"].any()); sp["_hv"] = sp["rgb"]
@@ -152,7 +152,7 @@ def frame_fused(self, t, spec):
     lw, lh = cv.lw, cv.lh
     lit, reg = cv.composite(self._light(t, spec), spec.get("elev", 0.5))
     cap = f32(spec.get("glow_cap", 9.0))
-    if not hasattr(self, "_vig"):
+    if self._vig is None:
         Y, X = np.mgrid[0:H, 0:W].astype(f32)
         self._vig = (1 - 0.35 * (((X - W / 2) / W) ** 2 + ((Y - H / 2) / H) ** 2) * 2)[..., None].astype(f32)
         self._vig4 = np.ascontiguousarray(cv2.resize(self._vig[..., 0], (lw // 4, lh // 4), interpolation=cv2.INTER_AREA)[..., None])
