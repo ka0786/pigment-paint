@@ -31,7 +31,7 @@ BEATS SCHEMA (a beats file, or what --llm-cmd prints):
               "lang": "sa", "translit": "...", "gloss": "...",   # optional: a line in another language
               "speaker": null, "new_scene": false}]}
 """
-import json, os, re, shlex, subprocess
+import json, os, random, re, shlex, subprocess, zlib
 
 SETTINGS = {
     "lake": ["lake", "pond", "pool", "lotus", "lotuses", "bathe", "bathing", "waters"],
@@ -171,6 +171,7 @@ def analyse(B):
         if "pray" in b["actions"] and "lotus" in b["subjects"]: b["actions"].append("lift")
         if deva: b["actions"].append("mantra")
         # state: who is in the picture when this line is spoken
+        if prev_setting and b["setting"] != prev_setting: present.clear()      # a new place: the cast re-enters when it is named
         before = set(present)
         present |= set(s for s in b["subjects"] if s not in ("sun", "moon", "tree", "stars"))
         if "leave" in b["actions"]: present.discard("herd")
@@ -204,29 +205,78 @@ def _lum(c, g=0.06, op=None):
     return m
 
 
-def _setting_passages(setting, time, k):
+# ---- variety: everything below is drawn from the story's title, so one story always drafts the same way and two
+# stories never share a skyline, a layout, a camera move or a key
+def _rng(title, k=0): return random.Random(zlib.crc32((title or "").encode("utf-8")) * 31 + k)
+ACCENTS = [GOLD, [255, 190, 150], [170, 220, 255], [200, 240, 190], [240, 180, 230]]
+TONICS = ["C#3", "D3", "E3", "A2", "B2", "G2"]
+GROUND = {"forest": [[18, 36, 30], [5, 10, 8]], "village": [[48, 32, 24], [12, 8, 6]], "palace": [[44, 30, 46], [10, 6, 12]],
+          "mountain": [[30, 34, 52], [6, 7, 14]], "sky": [[16, 16, 40], [6, 6, 14]]}
+WATER = {"night": [[30, 30, 70], [8, 9, 24]], "dawn": [[120, 90, 120], [20, 18, 40]], "dusk": [[90, 50, 80], [14, 10, 28]], "day": [[60, 90, 140], [12, 20, 44]]}
+
+
+def _line(path, col, op=0.7, smooth=8, size=0.9):
+    it = {"type": "stroke", "path": [[round(x), round(y)] for x, y in path], "brush": "Rigger", "size": size, "medium": _lum(col, 0.04, op), "speed": 900}
+    if smooth: it["smooth"] = smooth
+    return it
+
+
+def _ridge(R, lo, hi, n):
+    return [[-30 + i * 1340 / (n - 1), HORIZON - (2 if i in (0, n - 1) else R.randint(lo, hi))] for i in range(n)]
+
+
+def _skyline(setting, R):
+    """the far shapes of a place: (items, layer hands)"""
+    if setting == "mountain":
+        return [_line(_ridge(R, 90, 270, R.randint(7, 10)), [150, 140, 220], smooth=3), _line(_ridge(R, 30, 110, R.randint(6, 9)), [110, 120, 190], 0.5)]
+    if setting == "lake": return [_line(_ridge(R, 30, 150, R.randint(6, 10)), [150, 140, 220])]
+    if setting == "river": return [_line(_ridge(R, 8, 46, R.randint(5, 8)), [130, 150, 200], 0.6)]
+    if setting == "sea": return [_line([[-30, HORIZON], [1310, HORIZON]], [150, 170, 230], 0.5, smooth=0)]
+    if setting == "forest":
+        n = R.randint(3, 5); xs = sorted(R.sample(range(90, 1200, 110), n))
+        return [{"type": "tree", "base": [x, HORIZON + R.randint(20, 44)], "crown": [x + R.randint(-20, 20), R.randint(200, 290), R.randint(90, 170), R.randint(80, 130)],
+                 "n_leaves": R.randint(180, 320)} for x in xs]
+    if setting == "village":
+        out = []
+        for x in sorted(R.sample(range(120, 1100, 190), R.randint(2, 4))):
+            w, h, r, y = R.randint(90, 150), R.randint(46, 70), R.randint(34, 60), HORIZON + R.randint(6, 26)
+            out.append(_line([[x, y], [x, y - h], [x + w / 2, y - h - r], [x + w, y - h], [x + w, y]], [230, 190, 140], 0.75, smooth=0))
+            out.append({"type": "glow", "center": [round(x + w / 2), round(y - h / 2)], "r": 12, "profile": "soft", "color": [255, 190, 110], "intensity": 0.35, "dur": 1.5})
+        return out
+    if setting == "palace":
+        x, w, h, y = R.randint(300, 620), R.randint(300, 420), R.randint(110, 160), HORIZON + 14
+        dome = [[x + w / 2 + w * 0.28 * c, y - h - w * 0.34 * s_] for c, s_ in ((-1, 0), (-0.86, 0.6), (-0.45, 0.95), (0, 1.12), (0.45, 0.95), (0.86, 0.6), (1, 0))]
+        out = [_line([[x, y], [x, y - h]] + dome + [[x + w, y - h], [x + w, y]], [240, 210, 160], 0.8, smooth=0)]
+        for i in range(1, 6):
+            px = x + w * i / 6
+            out.append(_line([[px, y], [px, y - h + 12]], [200, 170, 210], 0.5, smooth=0))
+        for tx in (x - R.randint(60, 110), x + w + R.randint(30, 80)):
+            out.append(_line([[tx, y], [tx, y - h * 1.3], [tx + 15, y - h * 1.3 - 34], [tx + 30, y - h * 1.3], [tx + 30, y]], [240, 210, 160], 0.7, smooth=0))
+        return out
+    return []
+
+
+def _setting_passages(setting, time, k, R=None, RL=None):
+    R = R or random.Random(k)
     sky = SKY.get(time, SKY["night"])
     P = [{"name": "sky", "start": 0.0, "items": [{"type": "gradient", "rect": [-40, -30, 1320, HORIZON + 6], "colors": sky, "curve": 1.5, "dur": 1.2}]}]
-    water = setting in ("lake", "river", "sea")
-    if water:
-        P.append({"name": "water", "start": 0.4, "items": [{"type": "water", "rect": [-40, HORIZON, 1320, 760], "lines": 30, "dur": 1.0,
-                                                            "colors": [[30, 30, 70], [8, 9, 24]]}]})
+    if setting in ("lake", "river", "sea"):
+        P.append({"name": "water", "start": 0.4, "items": [{"type": "water", "rect": [-40, HORIZON, 1320, 760], "lines": R.randint(22, 38), "dur": 1.0,
+                                                            "colors": WATER.get(time, WATER["night"])}]})
     else:
-        P.append({"name": "earth", "start": 0.4, "items": [{"type": "gradient", "rect": [-40, HORIZON, 1320, 760], "colors": [[26, 22, 40], [6, 6, 12]], "dur": 0.9}]})
-    if time == "night":
-        P.append({"name": "stars", "start": 0.6, "hands": 30, "travel": 9000, "items": [{"type": "stars", "n": 110, "region": [0, 0, 1280, 300], "size": [0.6, 1.6], "twinkle_every": 7}]})
-    if setting in ("lake", "mountain"):     # Trikuta's three peaks, far and soft
-        P.append({"name": "hills", "start": 0.8, "hands": 2, "layer": "far", "items": [
-            {"type": "stroke", "path": [[-30, HORIZON - 4], [140, HORIZON - 70], [260, HORIZON - 150], [360, HORIZON - 96], [470, HORIZON - 190],
-                                        [590, HORIZON - 104], [700, HORIZON - 160], [840, HORIZON - 60], [1000, HORIZON - 30], [1310, HORIZON - 2]],
-             "smooth": 8, "brush": "Rigger", "size": 0.9, "medium": _lum([150, 140, 220], 0.04, 0.7), "speed": 900}]})
-    if setting == "forest":
-        P.append({"name": "trees", "start": 0.9, "layer": "far", "items": [{"type": "tree", "base": [180, HORIZON + 30], "crown": [190, 260, 160, 120], "n_leaves": 300},
-                                                                          {"type": "tree", "base": [1100, HORIZON + 30], "crown": [1090, 250, 170, 130], "n_leaves": 300}]})
+        g = GROUND.get(setting, [[26, 22, 40], [6, 6, 12]])
+        if time in ("day", "dawn"): g = [[min(255, int(v * 1.6)) for v in c] for c in g]
+        P.append({"name": "earth", "start": 0.4, "items": [{"type": "gradient", "rect": [-40, HORIZON, 1320, 760], "colors": g, "dur": 0.9}]})
+    if time in ("night", "dusk") or setting == "sky":
+        n = R.randint(180, 260) if setting == "sky" else (R.randint(70, 160) if time == "night" else R.randint(14, 30))
+        P.append({"name": "stars", "start": 0.6, "hands": 30, "travel": 9000, "items": [
+            {"type": "stars", "n": n, "region": [0, 0, 1280, 440 if setting == "sky" else R.randint(220, 340)], "size": [0.6, 1.6], "twinkle_every": R.randint(5, 9)}]})
+    far = _skyline(setting, RL or R)                     # RL: one skyline per place, so a place keeps its hills from scene to scene
+    if far: P.append({"name": "far", "start": 0.8, "hands": 2, "layer": "far", "items": far})
     return P
 
 
-def _subject_items(subj, b, x0, phase):
+def _subject_items(subj, b, x0, phase, col=GOLD, sky=False, R=None):
     """items for one subject as this beat shows it; phase: 'enter' (drawn on the cue) or 'there' (at the scene start)"""
     acts = b["actions"]; pose = None
     if subj == "elephant":
@@ -260,11 +310,19 @@ def _subject_items(subj, b, x0, phase):
                              {"type": "creature", "preset": "bird", "x": 300, "y": 250, "variant": "flying", "color": LIGHT, "scale": 1.4}]
     if subj in ("deer", "peacock", "birds"):
         pre = {"birds": "bird"}.get(subj, subj)
-        return subj, [{"type": "creature", "preset": pre, "x": 960, "y": HORIZON + 30, "color": GOLD, "variant": "fan" if pre == "peacock" else None}]
+        if pre == "bird" and sky:
+            R = R or random.Random(0)
+            return subj, [{"type": "creature", "preset": "bird", "x": x0 + 90 * i + R.randint(-20, 20), "y": R.randint(150, 300), "color": col, "variant": "flying",
+                           "scale": R.choice([0.7, 0.85, 1.0])} for i in range(R.randint(2, 4))]
+        return subj, [{"type": "creature", "preset": pre, "x": x0, "y": HORIZON + 30, "color": col, "variant": "fan" if pre == "peacock" else None}]
+    if subj == "tree":
+        return "tree", [{"type": "tree", "base": [x0, HORIZON + 40], "crown": [x0 + 8, HORIZON - 190, 130, 110], "n_leaves": 260}]
+    if subj == "stars":
+        return "stars", [{"type": "stars", "n": 60, "region": [0, 0, 1280, 300], "size": [0.8, 2.0], "twinkle_every": 4}]
     if subj == "sun":
-        return "sun", [{"type": "glow", "center": [640, HORIZON + 4], "r": 90, "ry": 40, "profile": "soft", "color": [255, 190, 130], "intensity": 0.5, "dur": 4.0}]
+        return "sun", [{"type": "glow", "center": [x0, HORIZON + 4], "r": 90, "ry": 40, "profile": "soft", "color": [255, 190, 130], "intensity": 0.5, "dur": 4.0}]
     if subj == "moon":
-        return "moon", [{"type": "circle", "center": [1040, 120], "r": 22, "brush": "Round", "size": 1.4, "medium": _lum("MOON", 0.2), "speed": 120}]
+        return "moon", [{"type": "circle", "center": [x0, 120 + (x0 % 5) * 14], "r": 22, "brush": "Round", "size": 1.4, "medium": _lum("MOON", 0.2), "speed": 120}]
     return None, []
 
 
@@ -272,12 +330,21 @@ def _clean(items):
     return [{k: v for k, v in it.items() if v is not None} for it in items]
 
 
+FIGURES = {"boy": ("standing", 0.6), "king": ("standing", 0.92), "sage": ("seated_dressed", 0.85)}
+
+
 def scene_file(k, beats, title, nscenes):
     first = beats[0]; setting, time = first["setting"], first["time"]
+    R = _rng(title, k + 1); col = _rng(title).choice(ACCENTS)
+    z = R.uniform(1.04, 1.10); m = 0.5 - 0.5 / z
+    cam = [[1.0, 0.5, 0.5], [round(z, 3), round(0.5 + m * R.uniform(-0.9, 0.9), 3), round(0.5 + m * R.uniform(0, 0.9), 3)]]
+    if R.random() < 0.35: cam.reverse()                    # sometimes open close and pull back
+    cast = {"elephant", "herd", "crocodile", "lord", "discus", "garuda", "gandharva"} & set(sum((b["_after"] for b in beats), []))
+    slots = [740, 960, 1120] if cast else R.sample([240, 420, 620, 820, 1020], 5)      # Gajendra's own staging keeps the left half
     S = {"pigment": "6.3", "title": f"{title} {k + 1}: " + first["text"][:48], "seed": 40 + k, "canvas": {"paper": "NIGHT"}, "import": "../lib/characters.json",
          "render": {"fps": 24, "light": [-2.4, -1.5], "elev": 0.55, "glow_cap": 6.0, "tail": 1.0,
-                    "camera": [[1.0, 0.5, 0.5], [1.05 + 0.01 * (k % 3), 0.5 + 0.02 * ((k % 3) - 1), 0.54]]},
-         "layers": [{"name": "far"}, {"name": "lines"}], "passages": _setting_passages(setting, time, k), "notes": "drafted by `pigment draft`; refine freely"}
+                    "camera": cam},
+         "layers": [{"name": "far"}, {"name": "lines"}], "passages": _setting_passages(setting, time, k, R, _rng(title, zlib.crc32(setting.encode()))), "notes": "drafted by `pigment draft`; refine freely"}
     used_layers = {}
     def layer(nm, pivot=None):
         if nm not in used_layers:
@@ -288,7 +355,14 @@ def scene_file(k, beats, title, nscenes):
     present = set(first["_before"])
     drawn = set()
     def paint(subj, b, start, tag):
-        lay, items = _subject_items(subj, b, 0, "enter")
+        x0 = slots[len(drawn) % len(slots)]
+        if subj in FIGURES:
+            pre, sc = FIGURES[subj]
+            wet = setting in ("lake", "river", "sea")              # no walking on water: people stand on the far shore
+            S["passages"].append({"name": f"{subj}_{tag}", "kind": "figure", "preset": pre, "x": x0, "ground": HORIZON + (8 if wet else 170), "scale": sc * (0.7 if wet else 1), "facing": 1 if x0 < 640 else -1,
+                                  "light": [1.0, 0.15], "layer": layer(subj), "start": start, "speed": 900, "hands": 18})
+            drawn.add(subj); return
+        lay, items = _subject_items(subj, b, x0, "enter", col, setting in ("sky", "sea", "mountain", "river"), R)
         if not items: return
         pivot = {"gajendra": [480, HORIZON - 80], "chakra": [860, 180], "herd": [1000, HORIZON - 40]}.get(lay)
         L = layer(lay, pivot)
@@ -301,7 +375,7 @@ def scene_file(k, beats, title, nscenes):
     for b in beats:
         cue = f"cue:{b['id']}"
         for subj in b["subjects"]:
-            if subj not in drawn and subj in b["_after"] + ["sun", "moon", "lotus"]: paint(subj, b, cue, b["id"])
+            if subj not in drawn and subj in b["_after"] + ["sun", "moon", "lotus", "tree", "stars"]: paint(subj, b, cue, b["id"])
         a = b["actions"]
         if ("seize" in a or "struggle" in a or "years" in a) and "crocodile" in b["_after"]:
             S["ripples"].append({"x": 380, "y": HORIZON + 30, "t0": cue, "every": 0.6, "r": 70, "n": 3, "spread": 60, "strength": 0.55})
@@ -316,6 +390,14 @@ def scene_file(k, beats, title, nscenes):
             S["air"].append({"style": "rain", "n": 200, "region": [-40, -20, 1320, 720], "vel": [-40, 560], "color": [170, 190, 235], "strength": 0.4,
                              "length": 22, "t0": cue, "t1": f"{cue}+3", "fade": 0.8})
             S["air"].append({"style": "snow", "n": 160, "region": [0, 0, 1280, HORIZON], "vel": [6, 34], "size": 2.0, "strength": 0.9, "t0": f"{cue}+3", "t1": f"{cue}+7", "fade": 1.0})
+        if b.get("season") == "rain":
+            S["air"].append({"style": "rain", "n": R.randint(140, 260), "region": [-40, -20, 1320, 720], "vel": [R.randint(-90, 40), R.randint(480, 600)], "color": [170, 190, 235],
+                             "strength": 0.4, "length": 22, "t0": cue, "t1": f"{cue}+6", "fade": 0.8})
+            if setting in ("lake", "river", "sea"):
+                S["ripples"].append({"x": 640, "y": HORIZON + 120, "t0": cue, "every": 0.5, "r": 40, "n": 8, "spread": 520, "strength": 0.3})
+        if b.get("season") == "winter":
+            S["air"].append({"style": "snow", "n": R.randint(120, 200), "region": [0, 0, 1280, 720], "vel": [R.randint(-10, 14), 34], "size": 2.0, "strength": 0.9,
+                             "t0": cue, "t1": f"{cue}+8", "fade": 1.0})
         if "leave" in a and "herd" in used_layers:
             used_layers["herd"].setdefault("move", []).append({"t0": cue, "dur": 6.0, "dx": 760, "dy": -20})
             S["opacity"] = S.get("opacity", []) + [{"layer": "herd", "t0": f"{cue}+2", "dur": 4.0, "to": 0.0}]
@@ -343,12 +425,18 @@ def scene_file(k, beats, title, nscenes):
     return S
 
 
-def score_for(beats_all, scenes):
-    sc = {"tonic": "C#3", "seed": 9, "drone": [[0, 0], [1.4, 0.3]], "reverb": 0.24, "fade_out": 3.0, "bells": [{"t": 0.9, "degree": 0, "octave": 2, "gain": 0.2, "decay": 0.5}],
+def score_for(beats_all, scenes, title=None):
+    R = _rng(title)
+    sc = {"tonic": R.choice(TONICS) if title else "C#3", "seed": R.randint(1, 99) if title else 9, "drone": [[0, 0], [1.4, 0.3]], "reverb": 0.24, "fade_out": 3.0, "bells": [{"t": 0.9, "degree": 0, "octave": 2, "gain": 0.2, "decay": 0.5}],
           "drops": [], "conch": []}
     for b in beats_all:
         cue = f"cue:{b['id']}"
         if b["setting"] in ("lake", "river"): sc["drops"].append(cue)
+        if b.get("season") == "rain": sc.setdefault("rain", []).extend([[cue, 0.0], [f"{cue}+0.8", 0.4], [f"{cue}+5", 0.35], [f"{cue}+6", 0.0]])
+        if b.get("season") == "winter" or b["setting"] in ("sea", "mountain"):
+            sc.setdefault("wind", []).extend([[cue, 0.0], [f"{cue}+1", 0.06], [f"{cue}+3", 0.05], [f"{cue}+4", 0.0]])
+        if b.get("season") == "spring" or (b["setting"] == "forest" and b["time"] in ("day", "dawn")):
+            sc.setdefault("birds", []).extend([[cue, 0.0], [f"{cue}+1", 0.4], [f"{cue}+3", 0.4], [f"{cue}+4", 0.0]])
         if "years" in b["actions"] or b.get("season") == "seasons":
             sc.setdefault("rain", []).extend([[cue, 0.0], [f"{cue}+0.8", 0.45], [f"{cue}+3", 0.4], [f"{cue}+3.8", 0.0]])
             sc.setdefault("wind", []).extend([[f"{cue}+3", 0.0], [f"{cue}+4", 0.06], [f"{cue}+7", 0.05], [f"{cue}+8", 0.0]])
@@ -390,7 +478,7 @@ def draft(story, outdir, name=None, llm_cmd=None, force=False, log=print):
          "timing": {"mode": "narration", "pad": 0.5, "lead": 1.0, "tail": 1.6},
          "sequence": seq,
          "audio": {"lang": B.get("lang", "en"), "loudness": -14.5, "duck": 0.6, "captions": True,
-                   "narration": cues, "score": score_for(B["beats"], scenes)}}
+                   "narration": cues, "score": score_for(B["beats"], scenes, title)}}
     json.dump(F, open(film_path, "w"), indent=1, ensure_ascii=False)
     beats_path = os.path.join(outdir, name + ".beats.json")
     json.dump(dict(title=title, lang=B.get("lang", "en"), beats=[{k: v for k, v in b.items() if not k.startswith("_")} for b in B["beats"]]),

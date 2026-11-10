@@ -309,3 +309,15 @@ def test_subtitles_with_narration_timing_use_planned_cue_times():
     r = subprocess.run([sys.executable, "-m", "pigment", "inspect", os.path.join("pigment", "templates", "narrated.json"), "--json"],
                        cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
+
+
+def test_draft_varies_by_story_and_is_repeatable(tmp_path):
+    def far(title, setting="mountain"):
+        B = DR.analyse({"title": title, "beats": [{"text": "A deer stood there.", "setting": setting, "time": "day", "subjects": ["deer"]}]})
+        B["beats"][0]["id"] = "c01"
+        return DR.scene_file(0, B["beats"], title, 1)
+    a, b = far("One"), far("Two")
+    assert a == far("One")                                                # the same story always drafts the same way
+    assert a["passages"] != b["passages"] and a["render"]["camera"] != b["render"]["camera"]
+    assert DR.score_for([], [], "One") == DR.score_for([], [], "One")
+    assert len({DR.score_for([], [], t)["tonic"] for t in "abcdefghij"}) > 1

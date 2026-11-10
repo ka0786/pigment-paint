@@ -1,3 +1,11 @@
+# Unreleased
+
+- `draft`: each story gets its own skyline, layout, camera move, line colour and key (all drawn from the title, so a
+  story still drafts the same way every time). Villages, palaces, mountains, rivers and seas have their own far shapes;
+  `boy`, `king`, `sage`, `tree` and `stars` are now painted; `rain` and `winter` bring weather; the cast resets when the
+  place changes.
+- Occluder masks build about 9x faster (same picture).
+
 # pigment-paint 6.3.0
 
 The engine moves from v4.3 to v6.3.
