@@ -95,7 +95,11 @@ def mux(video, wavs, out, bitrate="192k", duck=0.0, loudness=0.0):
     # rewrite, so the muxed file is written to the temp dir (set TMPDIR to a local disk) and then moved into place
     import tempfile, shutil
     tmp = os.path.join(tempfile.gettempdir(), f"pigment_mux_{os.getpid()}.mp4")
-    cmd += ["-filter_complex", fc, "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", bitrate, "-shortest",
+    # apad never ends, and -shortest with a copied video stream can spin forever at the end of a long film (seen at 55 min):
+    # stop at the video's own length instead
+    d = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "format=duration", "-of", "csv=p=0", video],
+                       capture_output=True, text=True, check=True).stdout.strip()
+    cmd += ["-filter_complex", fc, "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", bitrate, "-t", d,
             "-movflags", "+faststart", tmp]
     subprocess.run(cmd, check=True)
     shutil.move(tmp, out)

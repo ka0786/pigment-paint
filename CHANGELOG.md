@@ -6,6 +6,8 @@
   place changes.
 - Occluder masks build about 9x faster (same picture).
 - Films: a cue with a `speaker` but no `wav` no longer stops a film render.
+- Films: each scene now gets the film's cues, so multi-scene films render again; `validate` knows the film's cue ids;
+  audio is cut to the video's length instead of the shorter stream.
 - Open-source housekeeping: contributing guide, code of conduct, issue and pull request templates, CI.
 
 # pigment-paint 6.3.0

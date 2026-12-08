@@ -47,7 +47,8 @@ def _load(args):
         _out(args, dict(ok=False, errors=[dict(path="", message=f"cannot parse: {e}")]), f"error: cannot parse {path}: {e}"); sys.exit(1)
     base = os.path.abspath(args.base) if getattr(args, "base", None) else os.path.dirname(os.path.abspath(path))
     from . import film as FM
-    r = FM.validate(S, base) if FM.is_film(S) else V.validate(S, base=base)
+    ctx = _ctx(args)  # a film's per-scene render passes its cues here
+    r = FM.validate(S, base) if FM.is_film(S) else V.validate(S, base=base, cue_ids=list(ctx["cues"]) if ctx and ctx.get("cues") else None)
     if not r["ok"]:
         _out(args, dict(scene=path, **r), _fmt_validation(path, r)); sys.exit(1)
     return S, base, r
