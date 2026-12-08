@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lftibw/pigment-paint",
+  "title": "pigment-paint",
+  "description": "Paint with code: an agent writes a scene, previews stills and renders a painted film.",
+  "repository": {
+    "url": "https://github.com/lftibw/pigment-paint",
+    "source": "github"
+  },
+  "version": "6.3.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "pigment-paint",
+      "version": "6.3.0",
+      "runtimeHint": "uvx",
+      "packageArguments": [
+        {"type": "positional", "value": "mcp"}
+      ],
+      "transport": {"type": "stdio"}
+    }
+  ]
+}

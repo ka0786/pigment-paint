@@ -44,7 +44,7 @@ test = ["pytest", "jsonschema", "pyyaml"]
 pigment-paint = "pigment.cli:main"
 
 [tool.setuptools]
-packages = ["pigment"]
+packages = ["pigment", "pigment.fonts", "pigment.schema", "pigment.templates"]
 
 [tool.setuptools.package-data]
 pigment = ["fonts/*.ttf", "fonts/*.txt", "fonts/*.md", "schema/*.json", "templates/*.json"]

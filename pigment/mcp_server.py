@@ -129,8 +129,13 @@ TOOLS = [
     ("validate_scene", t_validate, "Validate a scene. Returns errors/warnings with the JSON path of each bad field, the allowed values "
                                    "and a did-you-mean. Fix every error before previewing.",
      {"scene": SCENE, "base_dir": {"type": "string"}, "strict": {"type": "boolean"}}, ["scene"]),
-    ("inspect_scene", t_inspect, "Timeline of a scene: passages (start/end/strokes), text cues, lights, duration, frames, estimated render seconds.",
-     {"scene": SCENE, "base_dir": {"type": "string"}, "scale": {"type": "integer"}}, ["scene"]),
+    ("inspect_scene", t_inspect, "Read a scene's timeline without painting anything: each passage with its start, end and stroke count, "
+                                 "the text cues, the lights, the total duration and frame count, and the estimated render time in seconds. "
+                                 "Use it after validate_scene to check pacing (what appears when) and to choose the times for preview_scene, "
+                                 "and before render_scene to see how long a render will take at a given scale. Read-only and fast.",
+     {"scene": SCENE,
+      "base_dir": {"type": "string", "description": "folder that relative paths inside an inline scene resolve from"},
+      "scale": {"type": "integer", "description": "1 = 1280x720 draft, 2 = supersampled final; changes the time estimate only"}}, ["scene"]),
     ("preview_scene", t_preview, "Render still frames at the given seconds (scale 1 = 1280x720, fast) and return their PNG paths and the "
                                  "images, so you can LOOK at the painting before rendering the film.",
      {"scene": SCENE, "at": {"type": "array", "items": {"type": "number"}}, "out_dir": {"type": "string"}, "scale": {"type": "integer"},
@@ -146,8 +151,11 @@ TOOLS = [
      {"story": {"type": "string", "description": "path to a story .txt/.json, or the story text"}, "out_dir": {"type": "string"},
       "name": {"type": "string"}, "llm_cmd": {"type": "string", "description": "optional local command that turns the story (stdin) into beats JSON"},
       "force": {"type": "boolean"}, "beats": {"type": "object"}}, ["out_dir"]),
-    ("render_status", t_status, "Status of a background render job (running / done / failed, output path, timing).",
-     {"job": {"type": "string"}}, ["job"]),
+    ("render_status", t_status, "Check a background render started by render_scene. Returns status 'running' (with elapsed seconds "
+                                "and the tail of the render log), 'done' (with the MP4 output path and timing) or 'failed' (with the exit "
+                                "code and the log tail to diagnose it). Poll it every 10 to 30 seconds until done or failed. Jobs live "
+                                "in this server process, so an id from an earlier session returns 'unknown job'.",
+     {"job": {"type": "string", "description": "the job id returned by render_scene"}}, ["job"]),
 ]
 
 
