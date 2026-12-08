@@ -247,6 +247,10 @@ For Claude Desktop or any other MCP client, add to its config:
 | `render_status(job)` | running / done / failed, output path, timing |
 | `draft_film(out_dir, story or beats)` | drafts a whole film from a story, locally |
 
+It is also listed on Glama, where you can browse its tools and quality score:
+
+[![pigment-paint MCP server](https://glama.ai/mcp/servers/lftibw/pigment-paint/badges/card.svg)](https://glama.ai/mcp/servers/lftibw/pigment-paint)
+
 A `scene` is a path or the scene object itself. `base_dir` is the folder that relative paths inside an inline
 scene resolve from.
 
