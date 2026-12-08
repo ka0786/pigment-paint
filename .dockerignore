@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+.pytest_cache
+**/__pycache__
+*.egg-info
+*.mp4
+docs/demos
+tests
+mcp_work
+out
+prev
+previews
+bench
+scenes/mystory
+stories/mystory.txt
