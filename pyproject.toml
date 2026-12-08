@@ -31,9 +31,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lftibw/pigment-paint"
-Issues = "https://github.com/lftibw/pigment-paint/issues"
-Changelog = "https://github.com/lftibw/pigment-paint/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/ka0786/pigment-paint"
+Issues = "https://github.com/ka0786/pigment-paint/issues"
+Changelog = "https://github.com/ka0786/pigment-paint/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]
@@ -44,7 +44,7 @@ test = ["pytest", "jsonschema", "pyyaml"]
 pigment-paint = "pigment.cli:main"
 
 [tool.setuptools]
-packages = ["pigment"]
+packages = ["pigment", "pigment.fonts", "pigment.schema", "pigment.templates"]
 
 [tool.setuptools.package-data]
 pigment = ["fonts/*.ttf", "fonts/*.txt", "fonts/*.md", "schema/*.json", "templates/*.json"]

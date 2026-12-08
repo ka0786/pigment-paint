@@ -6,7 +6,7 @@ scene file attached**.
 ## Set up
 
 ```bash
-git clone https://github.com/lftibw/pigment-paint.git
+git clone https://github.com/ka0786/pigment-paint.git
 cd pigment-paint
 python3 -m venv .venv
 .venv/bin/pip install -e ".[test,mcp]"
