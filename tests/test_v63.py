@@ -321,3 +321,8 @@ def test_draft_varies_by_story_and_is_repeatable(tmp_path):
     assert a["passages"] != b["passages"] and a["render"]["camera"] != b["render"]["camera"]
     assert DR.score_for([], [], "One") == DR.score_for([], [], "One")
     assert len({DR.score_for([], [], t)["tonic"] for t in "abcdefghij"}) > 1
+
+
+def test_film_ctx_key_takes_a_speaker_cue_without_a_wav():
+    k = FM._ctx_key({"cues": {"c01": {"t": 1.0, "end": 3.0, "speaker": "boy"}}})
+    assert '"speaker": "boy"' in k and "wav" not in k

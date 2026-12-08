@@ -5,6 +5,8 @@
   `boy`, `king`, `sage`, `tree` and `stars` are now painted; `rain` and `winter` bring weather; the cast resets when the
   place changes.
 - Occluder masks build about 9x faster (same picture).
+- Films: a cue with a `speaker` but no `wav` no longer stops a film render.
+- Open-source housekeeping: contributing guide, code of conduct, issue and pull request templates, CI.
 
 # pigment-paint 6.3.0
 

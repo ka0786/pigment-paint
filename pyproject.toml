@@ -11,6 +11,15 @@ license = "MIT"
 license-files = ["LICENSE", "pigment/fonts/OFL.txt"]
 authors = [{ name = "Keshav Ahlawat" }]
 requires-python = ">=3.10"
+keywords = ["painting", "generative-art", "creative-coding", "animation", "watercolor", "mcp", "ai-agents", "video"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Artistic Software",
+    "Intended Audience :: Developers",
+]
 dependencies = [
     "numpy",
     "scipy",
@@ -20,6 +29,11 @@ dependencies = [
     "Hershey-Fonts",
     "numba",
 ]
+
+[project.urls]
+Homepage = "https://github.com/lftibw/pigment-paint"
+Issues = "https://github.com/lftibw/pigment-paint/issues"
+Changelog = "https://github.com/lftibw/pigment-paint/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]

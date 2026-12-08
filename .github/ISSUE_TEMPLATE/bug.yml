@@ -1,0 +1,27 @@
+name: Bug report
+description: Something renders wrong, crashes or fails to validate
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what you got instead. A still or a short clip helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: scene
+    attributes:
+      label: Smallest scene that shows it
+      description: Paste the JSON scene (or attach it), trimmed as far as you can.
+      render: json
+  - type: input
+    id: cmd
+    attributes:
+      label: Command
+      placeholder: pigment-paint render my.json out.mp4 --scale 2
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: macOS 15 / Python 3.12 / pigment-paint 6.3.0

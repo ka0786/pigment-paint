@@ -1,0 +1,16 @@
+name: Idea or request
+description: A creature, medium, brush, story building block or agent feature you would like
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should Pigment be able to paint or do? A reference picture or a sketch is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it is for
+      description: The scene, story or agent workflow you have in mind.

@@ -59,7 +59,7 @@ def scene_ctx(F, base, lang=None):
 
 def _ctx_key(c):
     """the part of a scene's ctx that changes its pictures (speakers' wavs, cue times, length)"""
-    return json.dumps({"cues": {k: {kk: v.get(kk) for kk in ("t", "end", "speaker") if kk in v} | ({"wav": v["wav"]} if v.get("speaker") else {})
+    return json.dumps({"cues": {k: {kk: v.get(kk) for kk in ("t", "end", "speaker") if kk in v} | ({"wav": v["wav"]} if v.get("speaker") and v.get("wav") else {})
                                 for k, v in sorted(c.get("cues", {}).items())}, "min": c.get("min_duration")}, sort_keys=True)
 
 
